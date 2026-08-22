@@ -5,9 +5,14 @@ import ProtectedRoute from './components/common/ProtectedRoute';
 
 import Login from './pages/Login';
 import CommandCenter from './pages/CommandCenter';
+import Employees from './pages/Employees';
+import Attendance from './pages/Attendance';
+import LeaveRequests from './pages/LeaveRequests';
+import Anomalies from './pages/Anomalies';
 import EmployeeProfile from './pages/EmployeeProfile';
 import MyAttendance from './pages/MyAttendance';
 import MyLeaves from './pages/MyLeaves';
+import AIAssistantPage from './pages/AIAssistantPage';
 import { Loader2 } from 'lucide-react';
 
 function IndexRedirect() {
@@ -39,7 +44,7 @@ export default function App() {
         {/* Index Root Redirect */}
         <Route path="/" element={<IndexRedirect />} />
 
-        {/* Protected HR Command Center */}
+        {/* Protected HR Routes */}
         <Route
           path="/command-center"
           element={
@@ -48,8 +53,40 @@ export default function App() {
             </ProtectedRoute>
           }
         />
+        <Route
+          path="/employees"
+          element={
+            <ProtectedRoute requireHR={true}>
+              <Employees />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/attendance"
+          element={
+            <ProtectedRoute requireHR={true}>
+              <Attendance />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/leave-requests"
+          element={
+            <ProtectedRoute requireHR={true}>
+              <LeaveRequests />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/anomalies"
+          element={
+            <ProtectedRoute requireHR={true}>
+              <Anomalies />
+            </ProtectedRoute>
+          }
+        />
 
-        {/* Protected Employee Pages */}
+        {/* Protected Employee & Shared Pages */}
         <Route
           path="/profile"
           element={
@@ -71,6 +108,14 @@ export default function App() {
           element={
             <ProtectedRoute>
               <MyLeaves />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/ai-assistant"
+          element={
+            <ProtectedRoute>
+              <AIAssistantPage />
             </ProtectedRoute>
           }
         />

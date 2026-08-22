@@ -51,7 +51,8 @@ export const api = {
   employees: {
     getSelf: () => request('/employees/me'),
     getAll: () => request('/employees'),
-    getById: (id) => request(`/employees/${id}`)
+    getById: (id) => request(`/employees/${id}`),
+    create: (data) => request('/employees', { method: 'POST', body: JSON.stringify(data) })
   },
 
   // Attendance
@@ -91,6 +92,11 @@ export const api = {
       return request(`/anomalies${query ? `?${query}` : ''}`);
     },
     resolve: (id) => request(`/anomalies/${id}/resolve`, { method: 'POST' })
+  },
+
+  // AI Assistant
+  ai: {
+    chat: (message) => request('/ai/chat', { method: 'POST', body: JSON.stringify({ message }) })
   }
 };
 

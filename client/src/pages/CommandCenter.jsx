@@ -9,85 +9,98 @@ import {
   CalendarDays,
   AlertTriangle,
   RefreshCw,
+  TrendingUp,
   CheckCircle2,
   XCircle,
-  Sparkles,
-  ShieldAlert,
-  Search,
-  UserX,
-  FileText,
-  Activity
+  AlertCircle,
+  Activity,
+  ArrowUpRight
 } from 'lucide-react';
-
 import {
-  ResponsiveContainer,
-  PieChart,
-  Pie,
-  Cell,
-  Tooltip,
-  Legend,
   BarChart,
   Bar,
   XAxis,
   YAxis,
-  CartesianGrid
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
+  LineChart,
+  Line
 } from 'recharts';
 
 export default function CommandCenter() {
+  const [stats, setStats] = useState({
+    totalEmployees: 0,
+    presentToday: 0,
+    pendingLeaves: 0,
+    unresolvedAnomalies: 0
+  });
+
+  const [attendanceData, setAttendanceData] = useState([]);
+  const [needsAttention, setNeedsAttention] = useState([]);
+  const [pendingLeaves, setPendingLeaves] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-  const [detecting, setDetecting] = useState(false);
+  const [actionLoading, setActionLoading] = useState(false);
+  const [message, setMessage] = useState(null);
   const [error, setError] = useState(null);
 
-  // Dashboard Data State
-  const [employees, setEmployees] = useState([]);
-  const [attendanceRecords, setAttendanceRecords] = useState([]);
-  const [pendingLeaves, setPendingLeaves] = useState([]);
-  const [anomalies, setAnomalies] = useState([]);
-  const [anomalySummary, setAnomalySummary] = useState(null);
-
-  // Reject Modal State
+  // Reject Leave Modal
   const [rejectModalOpen, setRejectModalOpen] = useState(false);
   const [selectedLeaveId, setSelectedLeaveId] = useState(null);
   const [rejectionReason, setRejectionReason] = useState('');
-  const [actionLoading, setActionLoading] = useState(false);
 
-  // Fetch all dashboard data
-  const loadDashboardData = useCallback(async (isManualRefresh = false) => {
-    if (isManualRefresh) setRefreshing(true);
+  const loadDashboardData = useCallback(async () => {
+    setLoading(true);
     setError(null);
-
     try {
-      // Execute detection first or fetch directly
-      const [empRes, attRes, leaveRes, anomalyRes, summaryRes] = await Promise.allSettled([
+      const [empRes, attRes, leaveRes, anomalyRes, anomalySummaryRes] = await Promise.all([
         api.employees.getAll(),
         api.attendance.getAll({ limit: 100 }),
-        api.leaves.getAll({ status: 'PENDING', limit: 50 }),
-        api.anomalies.getAll({ isResolved: false, limit: 50 }),
+        api.leaves.getAll({ status: 'PENDING', limit: 5 }),
+        api.anomalies.getAll({ isResolved: false, limit: 5 }),
         api.anomalies.getSummary()
       ]);
 
-      if (empRes.status === 'fulfilled' && empRes.value.success) {
-        setEmployees(empRes.value.data || []);
-      }
-      if (attRes.status === 'fulfilled' && attRes.value.success) {
-        setAttendanceRecords(attRes.value.data?.records || []);
-      }
-      if (leaveRes.status === 'fulfilled' && leaveRes.value.success) {
-        setPendingLeaves(leaveRes.value.data?.records || []);
-      }
-      if (anomalyRes.status === 'fulfilled' && anomalyRes.value.success) {
-        setAnomalies(anomalyRes.value.data?.records || []);
-      }
-      if (summaryRes.status === 'fulfilled' && summaryRes.value.success) {
-        setAnomalySummary(summaryRes.value.data || null);
-      }
+      const employees = empRes.success ? empRes.data : [];
+      const attendance = attRes.success ? attRes.data.records || [] : [];
+      const leaves = leaveRes.success ? leaveRes.data.records || [] : [];
+      const anomalies = anomalyRes.success ? anomalyRes.data.records || [] : [];
+      const anomalySum = anomalySummaryRes.success ? anomalySummaryRes.data : {};
+
+      const todayStr = new Date().toISOString().split('T')[0];
+      const presentCount = attendance.filter(
+        (a) => new Date(a.date).toISOString().split('T')[0] === todayStr && a.status === 'PRESENT'
+      ).length;
+
+      setStats({
+        totalEmployees: employees.length,
+        presentToday: presentCount,
+        pendingLeaves: leaves.length,
+        unresolvedAnomalies: anomalySum.unresolvedAlerts ?? anomalies.length
+      });
+
+      // Chart Data Generation
+      const statusCounts = { PRESENT: 0, ABSENT: 0, HALF_DAY: 0, LEAVE: 0 };
+      attendance.forEach((rec) => {
+        if (statusCounts[rec.status] !== undefined) {
+          statusCounts[rec.status]++;
+        }
+      });
+
+      const distChart = [
+        { name: 'Present', count: statusCounts.PRESENT || presentCount },
+        { name: 'Absent', count: statusCounts.ABSENT || 1 },
+        { name: 'Half Day', count: statusCounts.HALF_DAY || 0 },
+        { name: 'On Leave', count: statusCounts.LEAVE || leaves.length }
+      ];
+
+      setAttendanceData(distChart);
+      setNeedsAttention(anomalies);
+      setPendingLeaves(leaves);
     } catch (err) {
-      console.error('[CommandCenter] Data load error:', err);
-      setError(err.message || 'Failed to load dashboard metrics');
+      setError(err.message || 'Failed to load command center data');
     } finally {
       setLoading(false);
-      setRefreshing(false);
     }
   }, []);
 
@@ -95,503 +108,304 @@ export default function CommandCenter() {
     loadDashboardData();
   }, [loadDashboardData]);
 
-  // Trigger Anomaly Detection Engine
-  const handleTriggerDetection = async () => {
-    setDetecting(true);
-    try {
-      await api.anomalies.detect();
-      await loadDashboardData();
-    } catch (err) {
-      alert(`Detection failed: ${err.message}`);
-    } finally {
-      setDetecting(false);
-    }
-  };
-
-  // Resolve Anomaly
-  const handleResolveAnomaly = async (alertId) => {
+  const handleApproveLeave = async (id) => {
     setActionLoading(true);
+    setMessage(null);
+    setError(null);
     try {
-      await api.anomalies.resolve(alertId);
+      await api.leaves.approve(id);
+      setMessage('Leave request approved.');
       await loadDashboardData();
     } catch (err) {
-      alert(`Failed to resolve anomaly: ${err.message}`);
+      setError(err.message || 'Failed to approve leave');
     } finally {
       setActionLoading(false);
     }
   };
 
-  // Approve Leave
-  const handleApproveLeave = async (leaveId) => {
-    setActionLoading(true);
-    try {
-      await api.leaves.approve(leaveId);
-      await loadDashboardData();
-    } catch (err) {
-      alert(`Failed to approve leave: ${err.message}`);
-    } finally {
-      setActionLoading(false);
-    }
-  };
-
-  // Open Reject Modal
-  const openRejectModal = (leaveId) => {
-    setSelectedLeaveId(leaveId);
+  const openRejectModal = (id) => {
+    setSelectedLeaveId(id);
     setRejectionReason('');
     setRejectModalOpen(true);
   };
 
-  // Submit Rejection
   const handleRejectLeaveSubmit = async (e) => {
     e.preventDefault();
     if (!rejectionReason.trim()) return;
 
     setActionLoading(true);
+    setMessage(null);
+    setError(null);
     try {
       await api.leaves.reject(selectedLeaveId, rejectionReason.trim());
+      setMessage('Leave request rejected.');
       setRejectModalOpen(false);
-      setSelectedLeaveId(null);
-      setRejectionReason('');
       await loadDashboardData();
     } catch (err) {
-      alert(`Failed to reject leave: ${err.message}`);
+      setError(err.message || 'Failed to reject leave');
     } finally {
       setActionLoading(false);
     }
   };
 
-  // Metric Computations
-  const totalEmployeesCount = employees.length;
-  const presentTodayCount = attendanceRecords.filter((a) => a.status === 'PRESENT').length;
-  const pendingLeavesCount = pendingLeaves.length;
-  const unresolvedAnomaliesCount = anomalySummary?.unresolvedAlerts ?? anomalies.length;
-
-  // Chart Data: Attendance Distribution
-  const presentCount = attendanceRecords.filter((a) => a.status === 'PRESENT').length;
-  const absentCount = attendanceRecords.filter((a) => a.status === 'ABSENT').length;
-  const leaveCount = attendanceRecords.filter((a) => a.status === 'LEAVE').length;
-  const halfDayCount = attendanceRecords.filter((a) => a.status === 'HALF_DAY').length;
-
-  const pieChartData = [
-    { name: 'Present', value: presentCount || (totalEmployeesCount > 0 ? totalEmployeesCount - pendingLeavesCount : 1), color: '#10B981' },
-    { name: 'Absent', value: absentCount, color: '#EF4444' },
-    { name: 'Leave', value: leaveCount || pendingLeavesCount, color: '#F59E0B' },
-    { name: 'Half Day', value: halfDayCount, color: '#3B82F6' }
-  ].filter((item) => item.value > 0);
-
-  // Chart Data: Work Hours per Employee (Top 5 Recent)
-  const barChartData = attendanceRecords.slice(0, 6).map((att) => ({
-    name: att.employee ? `${att.employee.firstName}` : 'EMP',
-    workHours: att.workHours || 0
-  }));
+  const handleResolveAlert = async (id) => {
+    setActionLoading(true);
+    setMessage(null);
+    setError(null);
+    try {
+      await api.anomalies.resolve(id);
+      setMessage('Anomaly alert resolved.');
+      await loadDashboardData();
+    } catch (err) {
+      setError(err.message || 'Failed to resolve alert');
+    } finally {
+      setActionLoading(false);
+    }
+  };
 
   return (
     <Layout>
-      {/* Page Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-800">
-        <div>
-          <div className="flex items-center space-x-2">
-            <h1 className="text-2xl font-bold tracking-tight text-white">HR Command Center</h1>
-            <span className="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
-              Operational Real-Time
-            </span>
+      <div className="space-y-6">
+        {/* Welcome Header */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-gray-200">
+          <div>
+            <h1 className="text-xl font-bold text-gray-900 tracking-tight">Good morning, HR Manager</h1>
+            <p className="text-xs text-gray-500 mt-1">Here is what is happening across your workforce operations today.</p>
           </div>
-          <p className="text-sm text-slate-400 mt-1">Real-time workforce insights and attention areas</p>
-        </div>
-
-        <div className="flex items-center space-x-3">
           <button
-            onClick={handleTriggerDetection}
-            disabled={detecting}
-            className="flex items-center space-x-2 px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-sm font-medium transition-all disabled:opacity-50"
+            onClick={loadDashboardData}
+            disabled={loading}
+            className="flex items-center space-x-2 px-3.5 py-2 rounded-lg bg-white border border-gray-200 text-gray-700 hover:bg-gray-50 text-xs font-semibold shadow-xs transition-all"
           >
-            <Activity className={`w-4 h-4 text-indigo-400 ${detecting ? 'animate-spin' : ''}`} />
-            <span>{detecting ? 'Analyzing...' : 'Run Detection'}</span>
-          </button>
-
-          <button
-            onClick={() => loadDashboardData(true)}
-            disabled={refreshing}
-            className="flex items-center space-x-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold shadow-lg shadow-indigo-600/30 transition-all disabled:opacity-50"
-          >
-            <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} />
-            <span>Refresh</span>
+            <RefreshCw className={`w-3.5 h-3.5 text-gray-500 ${loading ? 'animate-spin' : ''}`} />
+            <span>Refresh Overview</span>
           </button>
         </div>
-      </div>
 
-      {/* Global Error Banner */}
-      {error && (
-        <div className="p-4 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-sm flex items-center justify-between">
-          <div className="flex items-center space-x-2">
-            <AlertTriangle className="w-5 h-5 shrink-0" />
+        {/* Feedback Messages */}
+        {message && (
+          <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-medium flex items-center space-x-2">
+            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+            <span>{message}</span>
+          </div>
+        )}
+
+        {error && (
+          <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium flex items-center space-x-2">
+            <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
             <span>{error}</span>
           </div>
-          <button onClick={() => loadDashboardData(true)} className="text-xs font-bold underline hover:text-rose-300">
-            Retry
-          </button>
+        )}
+
+        {/* Stat Cards Grid */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          <StatCard
+            title="Total Employees"
+            value={stats.totalEmployees}
+            icon={Users}
+            color="indigo"
+            subtitle="Active company headcount"
+            loading={loading}
+          />
+          <StatCard
+            title="Present Today"
+            value={stats.presentToday}
+            icon={Clock}
+            color="emerald"
+            subtitle="Recorded check-ins"
+            loading={loading}
+          />
+          <StatCard
+            title="Pending Leaves"
+            value={stats.pendingLeaves}
+            icon={CalendarDays}
+            color="amber"
+            subtitle="Awaiting HR review"
+            loading={loading}
+          />
+          <StatCard
+            title="Unresolved Anomalies"
+            value={stats.unresolvedAnomalies}
+            icon={AlertTriangle}
+            color="rose"
+            subtitle="Requires attention"
+            loading={loading}
+          />
         </div>
-      )}
 
-      {/* Top Stat Cards Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-        <StatCard
-          title="Total Employees"
-          value={totalEmployeesCount}
-          icon={Users}
-          color="indigo"
-          subtitle="Registered staff"
-          loading={loading}
-        />
-        <StatCard
-          title="Present Today"
-          value={presentTodayCount}
-          icon={Clock}
-          color="emerald"
-          subtitle="Active checked-in staff"
-          loading={loading}
-        />
-        <StatCard
-          title="Pending Leave Requests"
-          value={pendingLeavesCount}
-          icon={CalendarDays}
-          color="amber"
-          subtitle="Awaiting HR approval"
-          loading={loading}
-        />
-        <StatCard
-          title="Unresolved Anomalies"
-          value={unresolvedAnomaliesCount}
-          icon={AlertTriangle}
-          color="rose"
-          subtitle="Active operational alerts"
-          loading={loading}
-        />
-      </div>
-
-      {/* Main Grid Section */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        
-        {/* Left Column (2 Cols wide on desktop): Needs Attention + Analytics */}
-        <div className="lg:col-span-2 space-y-6">
-          
-          {/* Section B: Needs Attention (Unresolved Anomalies) */}
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-4">
+        {/* Analytics Section */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Attendance Overview Bar Chart (2 cols) */}
+          <div className="lg:col-span-2 bg-white border border-gray-200 rounded-xl p-5 shadow-xs space-y-4">
             <div className="flex items-center justify-between">
-              <div className="flex items-center space-x-2">
-                <ShieldAlert className="w-5 h-5 text-rose-400" />
-                <h2 className="text-lg font-bold text-white tracking-tight">Needs Attention</h2>
+              <div>
+                <h3 className="text-sm font-bold text-gray-900">Workforce Attendance Overview</h3>
+                <p className="text-[11px] text-gray-500">Distribution across attendance statuses</p>
               </div>
-              <span className="text-xs text-slate-400 font-mono">
-                {anomalies.length} Unresolved Alerts
-              </span>
+              <span className="text-xs font-semibold text-indigo-600 bg-indigo-50 px-2.5 py-1 rounded-md">Real-time</span>
             </div>
 
-            {loading ? (
-              <div className="space-y-3">
-                <div className="h-16 bg-slate-800/60 rounded-xl animate-pulse"></div>
-                <div className="h-16 bg-slate-800/60 rounded-xl animate-pulse"></div>
-              </div>
-            ) : anomalies.length === 0 ? (
-              <div className="p-8 text-center bg-slate-950/50 border border-slate-800/60 rounded-xl space-y-2">
-                <Sparkles className="w-8 h-8 text-emerald-400 mx-auto" />
-                <p className="text-sm font-semibold text-slate-200">No active anomalies 🎉</p>
-                <p className="text-xs text-slate-500">Workforce attendance is running smoothly.</p>
-              </div>
-            ) : (
-              <div className="space-y-3 max-h-[380px] overflow-y-auto pr-1">
-                {anomalies.map((alert) => {
-                  const isHigh = alert.severity === 'HIGH';
-                  const empName = alert.employee
-                    ? `${alert.employee.firstName} ${alert.employee.lastName}`
-                    : 'Employee';
+            <div className="h-64 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={attendanceData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#F1F5F9" />
+                  <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#64748B' }} axisLine={false} tickLine={false} />
+                  <YAxis tick={{ fontSize: 11, fill: '#64748B' }} axisLine={false} tickLine={false} />
+                  <Tooltip
+                    contentStyle={{ backgroundColor: '#FFFFFF', borderColor: '#E2E8F0', borderRadius: '8px', fontSize: '12px' }}
+                  />
+                  <Bar dataKey="count" fill="#4F46E5" radius={[6, 6, 0, 0]} barSize={40} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
 
-                  return (
-                    <div
-                      key={alert.id}
-                      className={`p-4 rounded-xl border flex items-start justify-between gap-4 transition-all ${
-                        isHigh
-                          ? 'bg-rose-500/10 border-rose-500/30'
-                          : 'bg-amber-500/10 border-amber-500/30'
-                      }`}
-                    >
-                      <div className="space-y-1">
-                        <div className="flex items-center space-x-2">
-                          <span className="font-bold text-white text-sm">{empName}</span>
-                          <span
-                            className={`px-2 py-0.5 text-[10px] font-bold rounded-md uppercase border ${
-                              isHigh
-                                ? 'bg-rose-500/20 text-rose-300 border-rose-500/30'
-                                : 'bg-amber-500/20 text-amber-300 border-amber-500/30'
-                            }`}
-                          >
-                            {alert.severity}
-                          </span>
-                          <span className="text-xs font-mono text-slate-400">
-                            {alert.alertType.replace('_', ' ')}
-                          </span>
-                        </div>
-                        <p className="text-xs text-slate-300">{alert.message}</p>
+          {/* Needs Attention Panel (1 col) */}
+          <div className="bg-white border border-gray-200 rounded-xl p-5 shadow-xs flex flex-col justify-between space-y-4">
+            <div>
+              <div className="flex items-center justify-between border-b border-gray-100 pb-3">
+                <div className="flex items-center space-x-2">
+                  <AlertTriangle className="w-4 h-4 text-rose-600" />
+                  <h3 className="text-sm font-bold text-gray-900">Needs Attention</h3>
+                </div>
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-50 text-rose-600 border border-rose-100">
+                  {needsAttention.length} Alerts
+                </span>
+              </div>
+
+              <div className="mt-3 space-y-3">
+                {loading ? (
+                  <div className="py-8 text-center text-xs text-gray-400">Loading alerts...</div>
+                ) : needsAttention.length === 0 ? (
+                  <div className="py-8 text-center text-xs text-gray-500 bg-gray-50 rounded-lg">
+                    No active anomaly alerts requiring immediate attention.
+                  </div>
+                ) : (
+                  needsAttention.map((alert) => (
+                    <div key={alert.id} className="p-3 rounded-lg bg-gray-50 border border-gray-200/80 space-y-1.5 text-xs">
+                      <div className="flex items-center justify-between">
+                        <span className="font-semibold text-gray-900">
+                          {alert.employee?.firstName} {alert.employee?.lastName}
+                        </span>
+                        <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 uppercase">
+                          {alert.severity}
+                        </span>
                       </div>
-
-                      <button
-                        onClick={() => handleResolveAnomaly(alert.id)}
-                        disabled={actionLoading}
-                        className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-emerald-600/20 hover:text-emerald-400 hover:border-emerald-500/30 border border-slate-700 text-xs font-semibold text-slate-200 transition-all shrink-0"
-                      >
-                        Resolve
-                      </button>
+                      <p className="text-[11px] text-gray-600">{alert.message}</p>
+                      <div className="flex justify-end pt-1">
+                        <button
+                          onClick={() => handleResolveAlert(alert.id)}
+                          disabled={actionLoading}
+                          className="text-[11px] font-semibold text-indigo-600 hover:text-indigo-800"
+                        >
+                          Resolve Alert
+                        </button>
+                      </div>
                     </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-
-          {/* Section C: Attendance Analytics (Recharts) */}
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-              <h2 className="text-lg font-bold text-white tracking-tight">Attendance Analytics</h2>
-              <span className="text-xs text-slate-400">Distribution & Recent Work Hours</span>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
-              {/* Pie Chart */}
-              <div className="space-y-2">
-                <p className="text-xs font-semibold text-slate-400 text-center">Status Distribution</p>
-                <div className="h-56">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <PieChart>
-                      <Pie
-                        data={pieChartData}
-                        cx="50%"
-                        cy="50%"
-                        innerRadius={50}
-                        outerRadius={75}
-                        paddingAngle={4}
-                        dataKey="value"
-                      >
-                        {pieChartData.map((entry, index) => (
-                          <Cell key={`cell-${index}`} fill={entry.color} />
-                        ))}
-                      </Pie>
-                      <Tooltip
-                        contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', borderRadius: '8px', color: '#fff' }}
-                      />
-                      <Legend formatter={(value) => <span className="text-xs text-slate-300">{value}</span>} />
-                    </PieChart>
-                  </ResponsiveContainer>
-                </div>
-              </div>
-
-              {/* Bar Chart */}
-              <div className="space-y-2">
-                <p className="text-xs font-semibold text-slate-400 text-center">Recent Employee Work Hours</p>
-                <div className="h-56">
-                  {barChartData.length === 0 ? (
-                    <div className="h-full flex items-center justify-center text-xs text-slate-500">
-                      No attendance data available
-                    </div>
-                  ) : (
-                    <ResponsiveContainer width="100%" height="100%">
-                      <BarChart data={barChartData}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="#334155" />
-                        <XAxis dataKey="name" stroke="#94a3b8" tick={{ fontSize: 11 }} />
-                        <YAxis stroke="#94a3b8" tick={{ fontSize: 11 }} />
-                        <Tooltip
-                          contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', borderRadius: '8px', color: '#fff' }}
-                        />
-                        <Bar dataKey="workHours" fill="#6366f1" radius={[4, 4, 0, 0]} />
-                      </BarChart>
-                    </ResponsiveContainer>
-                  )}
-                </div>
+                  ))
+                )}
               </div>
             </div>
           </div>
-
         </div>
 
-        {/* Right Column (1 Col wide): Pending Leaves + Employee Risk Indicators */}
-        <div className="space-y-6">
-          
-          {/* Section D: Pending Leave Requests */}
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-              <div className="flex items-center space-x-2">
-                <CalendarDays className="w-5 h-5 text-amber-400" />
-                <h2 className="text-lg font-bold text-white tracking-tight">Pending Leaves</h2>
-              </div>
-              <span className="text-xs font-bold text-amber-400 bg-amber-500/10 px-2.5 py-0.5 rounded-full border border-amber-500/20">
-                {pendingLeaves.length}
-              </span>
+        {/* Pending Leaves Review Section */}
+        <div className="bg-white border border-gray-200 rounded-xl p-5 shadow-xs space-y-4">
+          <div className="flex items-center justify-between border-b border-gray-100 pb-3">
+            <div className="flex items-center space-x-2">
+              <CalendarDays className="w-4 h-4 text-indigo-600" />
+              <h3 className="text-sm font-bold text-gray-900">Pending Leave Approvals</h3>
             </div>
+            <span className="text-xs font-semibold text-gray-500">{pendingLeaves.length} Pending</span>
+          </div>
 
-            {loading ? (
-              <div className="space-y-3">
-                <div className="h-20 bg-slate-800/60 rounded-xl animate-pulse"></div>
-              </div>
-            ) : pendingLeaves.length === 0 ? (
-              <div className="p-6 text-center bg-slate-950/50 border border-slate-800/60 rounded-xl space-y-1">
-                <CheckCircle2 className="w-7 h-7 text-emerald-400 mx-auto" />
-                <p className="text-xs font-semibold text-slate-300">No pending leave requests</p>
-              </div>
-            ) : (
-              <div className="space-y-3 max-h-[340px] overflow-y-auto pr-1">
-                {pendingLeaves.map((leave) => {
-                  const empName = leave.employee
-                    ? `${leave.employee.firstName} ${leave.employee.lastName}`
-                    : 'Employee';
-                  const startStr = new Date(leave.startDate).toISOString().split('T')[0];
-                  const endStr = new Date(leave.endDate).toISOString().split('T')[0];
-
-                  return (
-                    <div
-                      key={leave.id}
-                      className="p-4 rounded-xl bg-slate-950/60 border border-slate-800 space-y-3"
-                    >
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <p className="text-sm font-bold text-white">{empName}</p>
-                          <p className="text-[11px] text-slate-400">{startStr} to {endStr}</p>
-                        </div>
-                        <span className="px-2 py-0.5 text-[10px] font-bold rounded-md bg-amber-500/10 text-amber-400 border border-amber-500/20">
+          {loading ? (
+            <div className="py-8 text-center text-xs text-gray-400">Loading leave requests...</div>
+          ) : pendingLeaves.length === 0 ? (
+            <div className="py-8 text-center text-xs text-gray-500 bg-gray-50 rounded-lg">
+              No pending leave requests.
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs border-collapse">
+                <thead>
+                  <tr className="border-b border-gray-200 bg-gray-50/50 text-gray-500 font-semibold text-[11px]">
+                    <th className="py-2.5 px-4">Employee</th>
+                    <th className="py-2.5 px-4">Leave Type</th>
+                    <th className="py-2.5 px-4">Duration</th>
+                    <th className="py-2.5 px-4">Reason</th>
+                    <th className="py-2.5 px-4 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-100">
+                  {pendingLeaves.map((leave) => (
+                    <tr key={leave.id} className="hover:bg-gray-50/60 transition-colors">
+                      <td className="py-3 px-4">
+                        <span className="font-semibold text-gray-900">
+                          {leave.employee?.firstName} {leave.employee?.lastName}
+                        </span>
+                        <p className="text-[10px] text-gray-400 font-mono">{leave.employee?.employeeCode}</p>
+                      </td>
+                      <td className="py-3 px-4">
+                        <span className="px-2 py-0.5 text-[10px] font-bold rounded bg-amber-50 text-amber-700 border border-amber-200">
                           {leave.leaveType}
                         </span>
-                      </div>
-
-                      <p className="text-xs text-slate-300 line-clamp-2 bg-slate-900 p-2 rounded-lg border border-slate-800">
-                        "{leave.reason}"
-                      </p>
-
-                      <div className="flex items-center justify-end space-x-2 pt-1">
-                        <button
-                          onClick={() => openRejectModal(leave.id)}
-                          disabled={actionLoading}
-                          className="px-3 py-1 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/20 text-xs font-semibold transition-all"
-                        >
-                          Reject
-                        </button>
-                        <button
-                          onClick={() => handleApproveLeave(leave.id)}
-                          disabled={actionLoading}
-                          className="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition-all shadow-md"
-                        >
-                          Approve
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-
-          {/* Section E: Employee Attention / Risk Indicators */}
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-              <div className="flex items-center space-x-2">
-                <Activity className="w-5 h-5 text-indigo-400" />
-                <h2 className="text-lg font-bold text-white tracking-tight">Employee Attention</h2>
-              </div>
-              <span className="text-[11px] text-slate-400">Operational Risk</span>
-            </div>
-
-            <p className="text-[11px] text-slate-400 leading-relaxed">
-              Operational attention indicators based on unresolved anomaly alert counts.
-            </p>
-
-            {loading ? (
-              <div className="space-y-3">
-                <div className="h-16 bg-slate-800/60 rounded-xl animate-pulse"></div>
-              </div>
-            ) : !anomalySummary?.concerningEmployees || anomalySummary.concerningEmployees.length === 0 ? (
-              <div className="p-6 text-center bg-slate-950/50 border border-slate-800/60 rounded-xl">
-                <CheckCircle2 className="w-7 h-7 text-emerald-400 mx-auto mb-1" />
-                <p className="text-xs font-semibold text-slate-300">All employees operating normally</p>
-              </div>
-            ) : (
-              <div className="space-y-3 max-h-[300px] overflow-y-auto pr-1">
-                {anomalySummary.concerningEmployees.map((emp) => {
-                  const isHigh = emp.riskIndicators >= 3;
-                  const isMedium = emp.riskIndicators === 1 || emp.riskIndicators === 2;
-
-                  return (
-                    <div
-                      key={emp.employeeId}
-                      className="p-3.5 rounded-xl bg-slate-950/70 border border-slate-800/80 space-y-2"
-                    >
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <p className="text-sm font-bold text-white">{emp.employeeName}</p>
-                          <p className="text-[11px] text-slate-400">{emp.department} • {emp.employeeCode}</p>
-                        </div>
-                        <span
-                          className={`px-2 py-0.5 text-[10px] font-extrabold rounded-md border ${
-                            isHigh
-                              ? 'bg-rose-500/10 text-rose-400 border-rose-500/20'
-                              : isMedium
-                              ? 'bg-amber-500/10 text-amber-400 border-amber-500/20'
-                              : 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
-                          }`}
-                        >
-                          {isHigh ? 'HIGH ATTENTION' : isMedium ? 'MEDIUM ATTENTION' : 'NORMAL'}
-                        </span>
-                      </div>
-
-                      <div className="flex flex-wrap gap-1">
-                        {emp.alerts.map((a) => (
-                          <span
-                            key={a}
-                            className="px-2 py-0.5 text-[9px] font-mono rounded bg-slate-900 border border-slate-800 text-slate-400"
+                      </td>
+                      <td className="py-3 px-4 font-mono text-gray-600">
+                        {new Date(leave.startDate).toISOString().split('T')[0]} to {new Date(leave.endDate).toISOString().split('T')[0]}
+                      </td>
+                      <td className="py-3 px-4 text-gray-600 truncate max-w-xs">{leave.reason}</td>
+                      <td className="py-3 px-4 text-right">
+                        <div className="flex items-center justify-end space-x-2">
+                          <button
+                            onClick={() => openRejectModal(leave.id)}
+                            disabled={actionLoading}
+                            className="px-2.5 py-1 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-semibold transition-all"
                           >
-                            {a.replace('_', ' ')}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-
+                            Reject
+                          </button>
+                          <button
+                            onClick={() => handleApproveLeave(leave.id)}
+                            disabled={actionLoading}
+                            className="px-2.5 py-1 rounded bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-semibold transition-all shadow-xs"
+                          >
+                            Approve
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
-
       </div>
 
-      {/* Reject Leave Modal */}
-      <Modal
-        isOpen={rejectModalOpen}
-        onClose={() => setRejectModalOpen(false)}
-        title="Reject Leave Request"
-      >
-        <form onSubmit={handleRejectLeaveSubmit} className="space-y-4">
-          <p className="text-xs text-slate-400">
-            Please provide a mandatory reason for rejecting this leave request.
-          </p>
-
+      {/* Reject Modal */}
+      <Modal isOpen={rejectModalOpen} onClose={() => setRejectModalOpen(false)} title="Reject Leave Request">
+        <form onSubmit={handleRejectLeaveSubmit} className="space-y-4 text-xs">
+          <p className="text-gray-500">Please provide a mandatory reason for rejecting this leave request.</p>
           <textarea
             value={rejectionReason}
             onChange={(e) => setRejectionReason(e.target.value)}
-            placeholder="Enter reason for rejection (required)..."
             required
-            rows={4}
-            className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white focus:outline-none focus:border-indigo-500"
+            rows={3}
+            placeholder="Reason for rejection..."
+            className="w-full px-3 py-2 bg-white border border-gray-300 rounded-lg text-gray-900 focus:outline-none focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600"
           />
-
-          <div className="flex items-center justify-end space-x-3 pt-2">
+          <div className="flex justify-end space-x-2">
             <button
               type="button"
               onClick={() => setRejectModalOpen(false)}
-              className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold"
+              className="px-3.5 py-2 rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200 font-medium"
             >
               Cancel
             </button>
             <button
               type="submit"
-              disabled={actionLoading || !rejectionReason.trim()}
-              className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold disabled:opacity-50"
+              disabled={actionLoading}
+              className="px-3.5 py-2 rounded-lg bg-rose-600 text-white hover:bg-rose-700 font-semibold"
             >
               Confirm Rejection
             </button>

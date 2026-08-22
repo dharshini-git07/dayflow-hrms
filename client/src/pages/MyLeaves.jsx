@@ -1,11 +1,13 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import api from '../services/api';
 import Layout from '../components/common/Layout';
-import { CalendarDays, CheckCircle2, AlertTriangle, Send } from 'lucide-react';
+import Modal from '../components/common/Modal';
+import { CalendarDays, Plus, CheckCircle2, AlertCircle } from 'lucide-react';
 
 export default function MyLeaves() {
   const [leaves, setLeaves] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [applyModalOpen, setApplyModalOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState(null);
   const [error, setError] = useState(null);
@@ -18,8 +20,9 @@ export default function MyLeaves() {
   });
 
   const loadLeaves = useCallback(async () => {
+    setLoading(true);
     try {
-      const res = await api.leaves.getMyLeaves({ limit: 50 });
+      const res = await api.leaves.getMyLeaves();
       if (res.success) {
         setLeaves(res.data.records || []);
       }
@@ -34,11 +37,7 @@ export default function MyLeaves() {
     loadLeaves();
   }, [loadLeaves]);
 
-  const handleChange = (e) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
-  };
-
-  const handleSubmit = async (e) => {
+  const handleApplySubmit = async (e) => {
     e.preventDefault();
     setSubmitting(true);
     setMessage(null);
@@ -46,16 +45,12 @@ export default function MyLeaves() {
 
     try {
       await api.leaves.apply(formData);
-      setMessage('Leave application submitted successfully!');
-      setFormData({
-        leaveType: 'PAID',
-        startDate: '',
-        endDate: '',
-        reason: ''
-      });
+      setMessage('Leave request submitted successfully!');
+      setApplyModalOpen(false);
+      setFormData({ leaveType: 'PAID', startDate: '', endDate: '', reason: '' });
       await loadLeaves();
     } catch (err) {
-      setError(err.message || 'Failed to submit leave application');
+      setError(err.message || 'Failed to submit leave request');
     } finally {
       setSubmitting(false);
     }
@@ -65,158 +60,164 @@ export default function MyLeaves() {
     <Layout>
       <div className="space-y-6">
         {/* Header */}
-        <div className="pb-4 border-b border-slate-800">
-          <h1 className="text-2xl font-bold text-white tracking-tight">My Leaves</h1>
-          <p className="text-sm text-slate-400 mt-1">Apply for leave and track approval status</p>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-gray-200">
+          <div>
+            <h1 className="text-xl font-bold text-gray-900 tracking-tight">My Leave Requests</h1>
+            <p className="text-xs text-gray-500 mt-1">Apply for time off and track application status</p>
+          </div>
+
+          <button
+            onClick={() => setApplyModalOpen(true)}
+            className="flex items-center space-x-2 px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-xs transition-all"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Apply for Leave</span>
+          </button>
         </div>
 
-        {/* Feedback Alerts */}
+        {/* Feedback Messages */}
         {message && (
-          <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-sm flex items-center space-x-2">
-            <CheckCircle2 className="w-5 h-5 shrink-0" />
+          <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-medium flex items-center space-x-2">
+            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
             <span>{message}</span>
           </div>
         )}
 
         {error && (
-          <div className="p-4 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-sm flex items-center space-x-2">
-            <AlertTriangle className="w-5 h-5 shrink-0" />
+          <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium flex items-center space-x-2">
+            <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
             <span>{error}</span>
           </div>
         )}
 
-        {/* Main Grid: Application Form (1 col) + History (2 cols) */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          
-          {/* Apply Leave Form */}
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-4">
-            <div className="flex items-center space-x-2 border-b border-slate-800 pb-3">
-              <CalendarDays className="w-5 h-5 text-indigo-400" />
-              <h2 className="text-lg font-bold text-white tracking-tight">Apply for Leave</h2>
+        {/* Leaves Table Card */}
+        <div className="bg-white border border-gray-200 rounded-xl shadow-xs overflow-hidden">
+          <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
+            <div className="flex items-center space-x-2">
+              <CalendarDays className="w-4 h-4 text-indigo-600" />
+              <h3 className="text-sm font-bold text-gray-900">Leave Applications</h3>
             </div>
-
-            <form onSubmit={handleSubmit} className="space-y-4 text-xs">
-              <div>
-                <label className="font-semibold text-slate-400 mb-1 block">Leave Type</label>
-                <select
-                  name="leaveType"
-                  value={formData.leaveType}
-                  onChange={handleChange}
-                  className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-white focus:outline-none focus:border-indigo-500"
-                >
-                  <option value="PAID">PAID LEAVE</option>
-                  <option value="SICK">SICK LEAVE</option>
-                  <option value="UNPAID">UNPAID LEAVE</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="font-semibold text-slate-400 mb-1 block">Start Date</label>
-                <input
-                  type="date"
-                  name="startDate"
-                  value={formData.startDate}
-                  onChange={handleChange}
-                  required
-                  className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-white focus:outline-none focus:border-indigo-500"
-                />
-              </div>
-
-              <div>
-                <label className="font-semibold text-slate-400 mb-1 block">End Date</label>
-                <input
-                  type="date"
-                  name="endDate"
-                  value={formData.endDate}
-                  onChange={handleChange}
-                  required
-                  className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-white focus:outline-none focus:border-indigo-500"
-                />
-              </div>
-
-              <div>
-                <label className="font-semibold text-slate-400 mb-1 block">Reason for Leave</label>
-                <textarea
-                  name="reason"
-                  value={formData.reason}
-                  onChange={handleChange}
-                  required
-                  rows={3}
-                  placeholder="Provide reason for request..."
-                  className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-white focus:outline-none focus:border-indigo-500"
-                />
-              </div>
-
-              <button
-                type="submit"
-                disabled={submitting}
-                className="w-full flex items-center justify-center space-x-2 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold shadow-lg shadow-indigo-600/30 transition-all disabled:opacity-50 mt-2"
-              >
-                <Send className="w-4 h-4" />
-                <span>{submitting ? 'Submitting...' : 'Submit Application'}</span>
-              </button>
-            </form>
+            <span className="text-xs font-semibold text-gray-500 font-mono">{leaves.length} Applications</span>
           </div>
 
-          {/* Leave History List (2 cols) */}
-          <div className="lg:col-span-2 bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-4">
-            <h2 className="text-lg font-bold text-white tracking-tight">Leave History</h2>
+          {loading ? (
+            <div className="py-12 text-center text-xs text-gray-400">Loading leave requests...</div>
+          ) : leaves.length === 0 ? (
+            <div className="py-12 text-center text-xs text-gray-500">No leave applications found.</div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs border-collapse">
+                <thead>
+                  <tr className="border-b border-gray-200 bg-gray-50/50 text-gray-500 font-semibold text-[11px] uppercase">
+                    <th className="py-3 px-4">Leave Type</th>
+                    <th className="py-3 px-4">Start Date</th>
+                    <th className="py-3 px-4">End Date</th>
+                    <th className="py-3 px-4">Reason</th>
+                    <th className="py-3 px-4">Status</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-100 font-mono">
+                  {leaves.map((leave) => {
+                    const startStr = new Date(leave.startDate).toISOString().split('T')[0];
+                    const endStr = new Date(leave.endDate).toISOString().split('T')[0];
+                    const isPending = leave.status === 'PENDING';
+                    const isApproved = leave.status === 'APPROVED';
+                    const isRejected = leave.status === 'REJECTED';
 
-            {loading ? (
-              <div className="text-center py-8 text-slate-400">Loading leave requests...</div>
-            ) : leaves.length === 0 ? (
-              <div className="p-8 text-center bg-slate-950/50 border border-slate-800/60 rounded-xl text-xs text-slate-500">
-                No leave requests found.
-              </div>
-            ) : (
-              <div className="space-y-3 max-h-[480px] overflow-y-auto pr-1">
-                {leaves.map((leave) => {
-                  const startStr = new Date(leave.startDate).toISOString().split('T')[0];
-                  const endStr = new Date(leave.endDate).toISOString().split('T')[0];
-                  const isApproved = leave.status === 'APPROVED';
-                  const isRejected = leave.status === 'REJECTED';
-
-                  return (
-                    <div
-                      key={leave.id}
-                      className="p-4 rounded-xl bg-slate-950/60 border border-slate-800 space-y-2 text-xs"
-                    >
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center space-x-2">
-                          <span className="font-bold text-white">{leave.leaveType} LEAVE</span>
-                          <span className="text-slate-400">• {startStr} to {endStr}</span>
-                        </div>
-                        <span
-                          className={`px-2.5 py-0.5 text-[10px] font-bold rounded-md uppercase border ${
-                            isApproved
-                              ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
-                              : isRejected
-                              ? 'bg-rose-500/10 text-rose-400 border-rose-500/20'
-                              : 'bg-amber-500/10 text-amber-400 border-amber-500/20'
-                          }`}
-                        >
-                          {leave.status}
-                        </span>
-                      </div>
-
-                      <p className="text-slate-300 bg-slate-900 p-2.5 rounded-lg border border-slate-800">
-                        "{leave.reason}"
-                      </p>
-
-                      {isRejected && leave.rejectionReason && (
-                        <div className="p-2.5 rounded-lg bg-rose-500/10 border border-rose-500/20 text-rose-300 text-[11px]">
-                          <strong>Rejection Reason:</strong> {leave.rejectionReason}
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-
+                    return (
+                      <tr key={leave.id} className="hover:bg-gray-50/70 transition-colors">
+                        <td className="py-3.5 px-4 font-sans">
+                          <span className="px-2 py-0.5 text-[10px] font-bold rounded bg-indigo-50 text-indigo-700 border border-indigo-200">
+                            {leave.leaveType}
+                          </span>
+                        </td>
+                        <td className="py-3.5 px-4 text-gray-700">{startStr}</td>
+                        <td className="py-3.5 px-4 text-gray-700">{endStr}</td>
+                        <td className="py-3.5 px-4 font-sans text-gray-600 truncate max-w-xs">{leave.reason}</td>
+                        <td className="py-3.5 px-4 font-sans">
+                          <span
+                            className={`px-2.5 py-0.5 text-[10px] font-bold rounded uppercase border ${
+                              isApproved
+                                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                : isRejected
+                                ? 'bg-rose-50 text-rose-700 border-rose-200'
+                                : 'bg-amber-50 text-amber-700 border-amber-200'
+                            }`}
+                          >
+                            {leave.status}
+                          </span>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
       </div>
+
+      {/* Apply Leave Modal */}
+      <Modal isOpen={applyModalOpen} onClose={() => setApplyModalOpen(false)} title="Apply for Time Off">
+        <form onSubmit={handleApplySubmit} className="space-y-3.5 text-xs">
+          <div>
+            <label className="font-semibold text-gray-700 mb-1 block">Leave Type</label>
+            <select
+              value={formData.leaveType}
+              onChange={(e) => setFormData({ ...formData, leaveType: e.target.value })}
+              className="w-full px-3 py-2 bg-white border border-gray-300 rounded-lg text-gray-900 focus:outline-none focus:border-indigo-600"
+            >
+              <option value="PAID">PAID LEAVE</option>
+              <option value="SICK">SICK LEAVE</option>
+              <option value="UNPAID">UNPAID LEAVE</option>
+            </select>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="font-semibold text-gray-700 mb-1 block">Start Date</label>
+              <input
+                type="date"
+                value={formData.startDate}
+                onChange={(e) => setFormData({ ...formData, startDate: e.target.value })}
+                required
+                className="w-full px-3 py-2 bg-white border border-gray-300 rounded-lg text-gray-900 focus:outline-none focus:border-indigo-600"
+              />
+            </div>
+            <div>
+              <label className="font-semibold text-gray-700 mb-1 block">End Date</label>
+              <input
+                type="date"
+                value={formData.endDate}
+                onChange={(e) => setFormData({ ...formData, endDate: e.target.value })}
+                required
+                className="w-full px-3 py-2 bg-white border border-gray-300 rounded-lg text-gray-900 focus:outline-none focus:border-indigo-600"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="font-semibold text-gray-700 mb-1 block">Reason for Leave</label>
+            <textarea
+              value={formData.reason}
+              onChange={(e) => setFormData({ ...formData, reason: e.target.value })}
+              required
+              rows={3}
+              placeholder="State reason for time off..."
+              className="w-full px-3 py-2 bg-white border border-gray-300 rounded-lg text-gray-900 focus:outline-none focus:border-indigo-600"
+            />
+          </div>
+
+          <div className="flex justify-end space-x-2 pt-2">
+            <button type="button" onClick={() => setApplyModalOpen(false)} className="px-3.5 py-2 rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200 font-medium">
+              Cancel
+            </button>
+            <button type="submit" disabled={submitting} className="px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold disabled:opacity-50">
+              {submitting ? 'Submitting...' : 'Submit Request'}
+            </button>
+          </div>
+        </form>
+      </Modal>
     </Layout>
   );
 }

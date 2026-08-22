@@ -1,39 +1,36 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import api from '../services/api';
 import Layout from '../components/common/Layout';
-import { Clock, Play, LogOut, CheckCircle2, AlertTriangle, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Clock, Play, LogOut as OutIcon, CheckCircle2, AlertCircle, Calendar } from 'lucide-react';
 
 export default function MyAttendance() {
   const [todayAttendance, setTodayAttendance] = useState(null);
   const [history, setHistory] = useState([]);
-  const [pagination, setPagination] = useState({ page: 1, limit: 10, totalPages: 1, total: 0 });
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(false);
   const [message, setMessage] = useState(null);
   const [error, setError] = useState(null);
 
-  const loadAttendance = useCallback(async (page = 1) => {
+  const loadData = useCallback(async () => {
+    setLoading(true);
     try {
-      const [todayRes, historyRes] = await Promise.all([
+      const [todayRes, histRes] = await Promise.all([
         api.attendance.getToday(),
-        api.attendance.getMyHistory(page, 10)
+        api.attendance.getMyHistory(1, 20)
       ]);
 
       if (todayRes.success) setTodayAttendance(todayRes.data);
-      if (historyRes.success) {
-        setHistory(historyRes.data.records || []);
-        setPagination(historyRes.data.pagination || { page: 1, limit: 10, totalPages: 1, total: 0 });
-      }
+      if (histRes.success) setHistory(histRes.data.records || []);
     } catch (err) {
-      setError(err.message || 'Failed to load attendance records');
+      setError(err.message || 'Failed to load attendance data');
     } finally {
       setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    loadAttendance(1);
-  }, [loadAttendance]);
+    loadData();
+  }, [loadData]);
 
   const handleCheckIn = async () => {
     setActionLoading(true);
@@ -41,8 +38,8 @@ export default function MyAttendance() {
     setError(null);
     try {
       await api.attendance.checkIn();
-      setMessage('Checked in successfully!');
-      await loadAttendance(pagination.page);
+      setMessage('Successfully checked in for today!');
+      await loadData();
     } catch (err) {
       setError(err.message || 'Check-in failed');
     } finally {
@@ -56,8 +53,8 @@ export default function MyAttendance() {
     setError(null);
     try {
       await api.attendance.checkOut();
-      setMessage('Checked out successfully!');
-      await loadAttendance(pagination.page);
+      setMessage('Successfully checked out for today!');
+      await loadData();
     } catch (err) {
       setError(err.message || 'Check-out failed');
     } finally {
@@ -73,57 +70,73 @@ export default function MyAttendance() {
     <Layout>
       <div className="space-y-6">
         {/* Header */}
-        <div className="pb-4 border-b border-slate-800">
-          <h1 className="text-2xl font-bold text-white tracking-tight">My Attendance</h1>
-          <p className="text-sm text-slate-400 mt-1">Daily check-in, check-out, and attendance history</p>
+        <div className="pb-4 border-b border-gray-200">
+          <h1 className="text-xl font-bold text-gray-900 tracking-tight">My Attendance</h1>
+          <p className="text-xs text-gray-500 mt-1">Track your daily check-in, check-out and work hours history</p>
         </div>
 
-        {/* Feedback Alerts */}
+        {/* Feedback Messages */}
         {message && (
-          <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-sm flex items-center space-x-2">
-            <CheckCircle2 className="w-5 h-5 shrink-0" />
+          <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-medium flex items-center space-x-2">
+            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
             <span>{message}</span>
           </div>
         )}
 
         {error && (
-          <div className="p-4 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-sm flex items-center space-x-2">
-            <AlertTriangle className="w-5 h-5 shrink-0" />
+          <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium flex items-center space-x-2">
+            <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
             <span>{error}</span>
           </div>
         )}
 
-        {/* Today's Attendance Banner */}
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="space-y-2">
+        {/* Today's Status Card */}
+        <div className="bg-white border border-gray-200 rounded-xl p-6 shadow-xs space-y-4">
+          <div className="flex items-center justify-between border-b border-gray-100 pb-3">
             <div className="flex items-center space-x-2">
-              <Clock className="w-5 h-5 text-indigo-400" />
-              <h2 className="text-lg font-bold text-white">Today's Status</h2>
-              <span
-                className={`px-2.5 py-0.5 text-[10px] font-bold rounded-full border ${
-                  isCheckedOut
-                    ? 'bg-slate-800 text-slate-400 border-slate-700'
-                    : isCheckedIn
-                    ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
-                    : 'bg-amber-500/10 text-amber-400 border-amber-500/20'
-                }`}
-              >
-                {isCheckedOut ? 'Completed' : isCheckedIn ? 'Checked In' : 'Not Checked In'}
-              </span>
+              <Clock className="w-4 h-4 text-indigo-600" />
+              <h3 className="text-sm font-bold text-gray-900">Today's Attendance Status</h3>
             </div>
-            <div className="flex flex-wrap gap-4 text-xs font-mono text-slate-400">
-              <span>Check-In: <strong className="text-white">{att?.checkIn ? new Date(att.checkIn).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '--:--'}</strong></span>
-              <span>Check-Out: <strong className="text-white">{att?.checkOut ? new Date(att.checkOut).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '--:--'}</strong></span>
-              <span>Work Hours: <strong className="text-indigo-400">{att?.workHours || 0} hrs</strong></span>
+            <span
+              className={`px-2.5 py-0.5 text-[10px] font-bold rounded-full border ${
+                isCheckedOut
+                  ? 'bg-gray-100 text-gray-600 border-gray-200'
+                  : isCheckedIn
+                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                  : 'bg-amber-50 text-amber-700 border-amber-200'
+              }`}
+            >
+              {isCheckedOut ? 'Completed' : isCheckedIn ? 'Checked In' : 'Not Checked In'}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs font-mono">
+            <div className="p-3.5 rounded-lg bg-gray-50 border border-gray-200 space-y-1">
+              <span className="text-gray-500 font-sans">Check-In Time</span>
+              <p className="text-base font-bold text-gray-900">
+                {att?.checkIn ? new Date(att.checkIn).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '--:--'}
+              </p>
+            </div>
+
+            <div className="p-3.5 rounded-lg bg-gray-50 border border-gray-200 space-y-1">
+              <span className="text-gray-500 font-sans">Check-Out Time</span>
+              <p className="text-base font-bold text-gray-900">
+                {att?.checkOut ? new Date(att.checkOut).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '--:--'}
+              </p>
+            </div>
+
+            <div className="p-3.5 rounded-lg bg-indigo-50/50 border border-indigo-100 space-y-1">
+              <span className="text-gray-500 font-sans">Total Work Hours</span>
+              <p className="text-base font-bold text-indigo-700">{att?.workHours || 0} hrs</p>
             </div>
           </div>
 
-          <div>
+          <div className="pt-2 flex justify-end">
             {!isCheckedIn ? (
               <button
                 onClick={handleCheckIn}
                 disabled={actionLoading}
-                className="px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-lg shadow-emerald-600/30 transition-all disabled:opacity-50 flex items-center space-x-2"
+                className="flex items-center space-x-2 px-5 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition-all disabled:opacity-50"
               >
                 <Play className="w-4 h-4 fill-current" />
                 <span>Check In Now</span>
@@ -132,32 +145,35 @@ export default function MyAttendance() {
               <button
                 onClick={handleCheckOut}
                 disabled={actionLoading}
-                className="px-6 py-3 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold shadow-lg shadow-rose-600/30 transition-all disabled:opacity-50 flex items-center space-x-2"
+                className="flex items-center space-x-2 px-5 py-2.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-xs transition-all disabled:opacity-50"
               >
-                <LogOut className="w-4 h-4" />
+                <OutIcon className="w-4 h-4" />
                 <span>Check Out Now</span>
               </button>
             ) : (
-              <span className="text-xs text-slate-500 italic">Day Completed</span>
+              <div className="px-4 py-2 bg-gray-50 border border-gray-200 text-xs text-gray-500 rounded-lg">
+                Today's attendance completed.
+              </div>
             )}
           </div>
         </div>
 
         {/* History Table */}
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-4">
-          <h2 className="text-lg font-bold text-white tracking-tight">Attendance History</h2>
+        <div className="bg-white border border-gray-200 rounded-xl shadow-xs overflow-hidden">
+          <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
+            <h3 className="text-sm font-bold text-gray-900">Attendance History</h3>
+            <span className="text-xs font-semibold text-gray-500 font-mono">{history.length} Entries</span>
+          </div>
 
           {loading ? (
-            <div className="text-center py-8 text-slate-400">Loading history...</div>
+            <div className="py-12 text-center text-xs text-gray-400">Loading attendance history...</div>
           ) : history.length === 0 ? (
-            <div className="p-8 text-center bg-slate-950/50 border border-slate-800/60 rounded-xl text-xs text-slate-500">
-              No historical attendance records found.
-            </div>
+            <div className="py-12 text-center text-xs text-gray-500">No attendance history found.</div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
-                  <tr className="border-b border-slate-800 text-slate-400 font-semibold uppercase text-[10px] tracking-wider">
+                  <tr className="border-b border-gray-200 bg-gray-50/50 text-gray-500 font-semibold text-[11px] uppercase">
                     <th className="py-3 px-4">Date</th>
                     <th className="py-3 px-4">Status</th>
                     <th className="py-3 px-4">Check In</th>
@@ -165,59 +181,36 @@ export default function MyAttendance() {
                     <th className="py-3 px-4">Work Hours</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-800/60">
-                  {history.map((record) => {
-                    const dateStr = new Date(record.date).toISOString().split('T')[0];
-                    const inStr = record.checkIn ? new Date(record.checkIn).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '--';
-                    const outStr = record.checkOut ? new Date(record.checkOut).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '--';
+                <tbody className="divide-y divide-gray-100 font-mono">
+                  {history.map((item) => {
+                    const dateStr = new Date(item.date).toISOString().split('T')[0];
+                    const inStr = item.checkIn ? new Date(item.checkIn).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '--:--';
+                    const outStr = item.checkOut ? new Date(item.checkOut).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '--:--';
 
                     return (
-                      <tr key={record.id} className="hover:bg-slate-800/30 transition-colors">
-                        <td className="py-3.5 px-4 font-mono text-slate-200">{dateStr}</td>
-                        <td className="py-3.5 px-4">
+                      <tr key={item.id} className="hover:bg-gray-50/70 transition-colors">
+                        <td className="py-3.5 px-4 font-semibold text-gray-900">{dateStr}</td>
+                        <td className="py-3.5 px-4 font-sans">
                           <span
-                            className={`px-2 py-0.5 text-[10px] font-bold rounded-md uppercase border ${
-                              record.status === 'PRESENT'
-                                ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
-                                : record.status === 'ABSENT'
-                                ? 'bg-rose-500/10 text-rose-400 border-rose-500/20'
-                                : 'bg-amber-500/10 text-amber-400 border-amber-500/20'
+                            className={`px-2 py-0.5 text-[10px] font-bold rounded uppercase border ${
+                              item.status === 'PRESENT'
+                                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                : item.status === 'ABSENT'
+                                ? 'bg-rose-50 text-rose-700 border-rose-200'
+                                : 'bg-amber-50 text-amber-700 border-amber-200'
                             }`}
                           >
-                            {record.status}
+                            {item.status}
                           </span>
                         </td>
-                        <td className="py-3.5 px-4 font-mono text-slate-300">{inStr}</td>
-                        <td className="py-3.5 px-4 font-mono text-slate-300">{outStr}</td>
-                        <td className="py-3.5 px-4 font-bold text-indigo-400">{record.workHours || 0} hrs</td>
+                        <td className="py-3.5 px-4 text-gray-600">{inStr}</td>
+                        <td className="py-3.5 px-4 text-gray-600">{outStr}</td>
+                        <td className="py-3.5 px-4 font-bold text-indigo-600">{item.workHours || 0} hrs</td>
                       </tr>
                     );
                   })}
                 </tbody>
               </table>
-            </div>
-          )}
-
-          {/* Pagination Controls */}
-          {pagination.totalPages > 1 && (
-            <div className="flex items-center justify-between border-t border-slate-800 pt-4 text-xs text-slate-400">
-              <span>Page {pagination.page} of {pagination.totalPages}</span>
-              <div className="flex items-center space-x-2">
-                <button
-                  disabled={pagination.page <= 1}
-                  onClick={() => loadAttendance(pagination.page - 1)}
-                  className="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40"
-                >
-                  <ChevronLeft className="w-4 h-4" />
-                </button>
-                <button
-                  disabled={pagination.page >= pagination.totalPages}
-                  onClick={() => loadAttendance(pagination.page + 1)}
-                  className="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40"
-                >
-                  <ChevronRight className="w-4 h-4" />
-                </button>
-              </div>
             </div>
           )}
         </div>

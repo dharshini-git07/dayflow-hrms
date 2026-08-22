@@ -45,8 +45,25 @@ const getEmployeeByIdController = async (req, res, next) => {
   }
 };
 
+/**
+ * Controller to create a new employee by HR (HR-only)
+ */
+const createEmployeeByHRController = async (req, res, next) => {
+  try {
+    const result = await employeeService.createEmployeeByHR(req.body, req.ip);
+    return res.status(201).json({
+      success: true,
+      message: 'Employee account created successfully by HR',
+      data: result
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 module.exports = {
   getSelfProfileController,
   getAllEmployeesController,
-  getEmployeeByIdController
+  getEmployeeByIdController,
+  createEmployeeByHRController
 };
