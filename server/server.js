@@ -7,6 +7,7 @@ const authRoutes = require('./src/routes/auth.routes');
 const employeeRoutes = require('./src/routes/employee.routes');
 const attendanceRoutes = require('./src/routes/attendance.routes');
 const leaveRoutes = require('./src/routes/leave.routes');
+const anomalyRoutes = require('./src/routes/anomaly.routes');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -29,6 +30,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/employees', employeeRoutes);
 app.use('/api/attendance', attendanceRoutes);
 app.use('/api/leaves', leaveRoutes);
+app.use('/api/anomalies', anomalyRoutes);
 
 // 404 Route Handler
 app.use((req, res, next) => {

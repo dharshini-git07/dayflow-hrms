@@ -1,5 +1,5 @@
 /**
- * Helper utility for handling Asia/Kolkata timezone business dates for attendance
+ * Helper utility for handling Asia/Kolkata timezone business dates and time checks
  */
 
 /**
@@ -31,7 +31,58 @@ const parseBusinessDateString = (dateString) => {
   return isNaN(parsed.getTime()) ? null : parsed;
 };
 
+/**
+ * Extracts hour and minute in Asia/Kolkata timezone from a Date object
+ * @param {Date} dateObj
+ * @returns {{ hour: number, minute: number }|null}
+ */
+const getKolkataTimeComponents = (dateObj) => {
+  if (!dateObj) return null;
+  const d = new Date(dateObj);
+  if (isNaN(d.getTime())) return null;
+
+  const formatter = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Asia/Kolkata',
+    hour: 'numeric',
+    minute: 'numeric',
+    hour12: false
+  });
+  const parts = formatter.formatToParts(d);
+  let hour = 0;
+  let minute = 0;
+  for (const part of parts) {
+    if (part.type === 'hour') hour = parseInt(part.value, 10);
+    if (part.type === 'minute') minute = parseInt(part.value, 10);
+  }
+  return { hour, minute };
+};
+
+/**
+ * Checks if a checkIn timestamp is after 09:30 in Asia/Kolkata
+ * @param {Date} checkInDate
+ * @returns {boolean}
+ */
+const isLateCheckIn = (checkInDate) => {
+  const time = getKolkataTimeComponents(checkInDate);
+  if (!time) return false;
+  return time.hour > 9 || (time.hour === 9 && time.minute > 30);
+};
+
+/**
+ * Checks if a checkOut timestamp is before 18:00 in Asia/Kolkata
+ * @param {Date} checkOutDate
+ * @returns {boolean}
+ */
+const isEarlyCheckout = (checkOutDate) => {
+  const time = getKolkataTimeComponents(checkOutDate);
+  if (!time) return false;
+  return time.hour < 18;
+};
+
 module.exports = {
   getKolkataBusinessDate,
-  parseBusinessDateString
+  parseBusinessDateString,
+  getKolkataTimeComponents,
+  isLateCheckIn,
+  isEarlyCheckout
 };
