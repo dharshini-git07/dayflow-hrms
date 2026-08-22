@@ -75,16 +75,16 @@ export default function Anomalies() {
     <Layout>
       <div className="space-y-6">
         {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-gray-200">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#DCE5E1]">
           <div>
-            <h1 className="text-xl font-bold text-gray-900 tracking-tight">Attendance Anomalies</h1>
-            <p className="text-xs text-gray-500 mt-1">Operational anomaly detection & alert resolution engine</p>
+            <h1 className="text-xl font-bold text-[#17211F] tracking-tight">Attendance Anomalies</h1>
+            <p className="text-xs text-[#66736F] mt-1">Operational anomaly detection & alert resolution engine</p>
           </div>
 
           <button
             onClick={handleRunDetection}
             disabled={detecting}
-            className="flex items-center space-x-2 px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-xs transition-all disabled:opacity-50"
+            className="flex items-center space-x-2 px-3.5 py-2 rounded-lg bg-[#0F5C4D] hover:bg-[#0A4338] text-white text-xs font-semibold shadow-xs transition-all disabled:opacity-50"
           >
             <Activity className={`w-4 h-4 ${detecting ? 'animate-spin' : ''}`} />
             <span>{detecting ? 'Analyzing...' : 'Run Detection Engine'}</span>
@@ -136,27 +136,27 @@ export default function Anomalies() {
             title="Total Alerts Logged"
             value={summary?.totalAlerts ?? 0}
             icon={Activity}
-            color="indigo"
+            color="emerald"
             subtitle="All-time alert count"
             loading={loading}
           />
         </div>
 
         {/* Alert List Container Card */}
-        <div className="bg-white border border-gray-200 rounded-xl shadow-xs overflow-hidden space-y-4 p-5">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-gray-100 pb-3">
+        <div className="bg-white border border-[#DCE5E1] rounded-xl shadow-xs overflow-hidden space-y-4 p-5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#DCE5E1]/60 pb-3">
             <div className="flex items-center space-x-2">
               <ShieldAlert className="w-4 h-4 text-rose-600" />
-              <h3 className="text-sm font-bold text-gray-900">Anomaly Alerts</h3>
+              <h3 className="text-sm font-bold text-[#17211F]">Anomaly Alerts</h3>
             </div>
 
             {/* Filter Controls */}
             <div className="flex flex-wrap items-center gap-2 text-xs">
-              <div className="flex items-center space-x-1 bg-gray-100 p-1 rounded-lg border border-gray-200">
+              <div className="flex items-center space-x-1 bg-[#F6F8F7] p-1 rounded-lg border border-[#DCE5E1]">
                 <button
                   onClick={() => setResolvedFilter('false')}
                   className={`px-2.5 py-1 rounded font-semibold transition-all ${
-                    resolvedFilter === 'false' ? 'bg-white text-indigo-600 shadow-xs' : 'text-gray-600 hover:text-gray-900'
+                    resolvedFilter === 'false' ? 'bg-white text-[#0F5C4D] shadow-xs' : 'text-[#66736F] hover:text-[#17211F]'
                   }`}
                 >
                   Unresolved
@@ -164,7 +164,7 @@ export default function Anomalies() {
                 <button
                   onClick={() => setResolvedFilter('true')}
                   className={`px-2.5 py-1 rounded font-semibold transition-all ${
-                    resolvedFilter === 'true' ? 'bg-white text-indigo-600 shadow-xs' : 'text-gray-600 hover:text-gray-900'
+                    resolvedFilter === 'true' ? 'bg-white text-[#0F5C4D] shadow-xs' : 'text-[#66736F] hover:text-[#17211F]'
                   }`}
                 >
                   Resolved
@@ -172,7 +172,7 @@ export default function Anomalies() {
                 <button
                   onClick={() => setResolvedFilter('')}
                   className={`px-2.5 py-1 rounded font-semibold transition-all ${
-                    resolvedFilter === '' ? 'bg-white text-indigo-600 shadow-xs' : 'text-gray-600 hover:text-gray-900'
+                    resolvedFilter === '' ? 'bg-white text-[#0F5C4D] shadow-xs' : 'text-[#66736F] hover:text-[#17211F]'
                   }`}
                 >
                   All
@@ -182,7 +182,7 @@ export default function Anomalies() {
               <select
                 value={severityFilter}
                 onChange={(e) => setSeverityFilter(e.target.value)}
-                className="px-2.5 py-1.5 bg-white border border-gray-300 rounded-lg text-gray-900 focus:outline-none focus:border-indigo-600"
+                className="px-2.5 py-1.5 bg-white border border-[#DCE5E1] rounded-lg text-[#17211F] focus:outline-none focus:border-[#0F5C4D]"
               >
                 <option value="">All Severities</option>
                 <option value="HIGH">HIGH</option>
@@ -193,9 +193,9 @@ export default function Anomalies() {
           </div>
 
           {loading ? (
-            <div className="py-12 text-center text-xs text-gray-400">Loading anomaly alerts...</div>
+            <div className="py-12 text-center text-xs text-[#66736F]">Loading anomaly alerts...</div>
           ) : alerts.length === 0 ? (
-            <div className="py-12 text-center text-xs text-gray-500">No anomaly alerts matching criteria.</div>
+            <div className="py-12 text-center text-xs text-[#66736F]">No anomaly alerts matching criteria.</div>
           ) : (
             <div className="space-y-3">
               {alerts.map((alert) => {
@@ -210,7 +210,7 @@ export default function Anomalies() {
                     key={alert.id}
                     className={`p-4 rounded-lg border flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-all ${
                       alert.isResolved
-                        ? 'bg-gray-50/60 border-gray-200/80 opacity-70'
+                        ? 'bg-[#F6F8F7]/60 border-[#DCE5E1]/80 opacity-70'
                         : isHigh
                         ? 'bg-rose-50/50 border-rose-200'
                         : 'bg-amber-50/50 border-amber-200'
@@ -218,8 +218,8 @@ export default function Anomalies() {
                   >
                     <div className="space-y-1 text-xs">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-semibold text-gray-900">{empName}</span>
-                        <span className="font-mono text-gray-400">({alert.employee?.employeeCode})</span>
+                        <span className="font-semibold text-[#17211F]">{empName}</span>
+                        <span className="font-mono text-[#66736F]">({alert.employee?.employeeCode})</span>
                         <span
                           className={`px-2 py-0.5 text-[10px] font-bold rounded uppercase border ${
                             isHigh
@@ -229,17 +229,17 @@ export default function Anomalies() {
                         >
                           {alert.severity}
                         </span>
-                        <span className="font-mono text-gray-500">{alert.alertType.replace('_', ' ')}</span>
+                        <span className="font-mono text-[#66736F]">{alert.alertType.replace('_', ' ')}</span>
                       </div>
-                      <p className="text-gray-700">{alert.message}</p>
-                      <p className="text-[10px] text-gray-400 font-mono">Logged on {dateStr}</p>
+                      <p className="text-[#17211F]">{alert.message}</p>
+                      <p className="text-[10px] text-[#66736F] font-mono">Logged on {dateStr}</p>
                     </div>
 
                     {!alert.isResolved ? (
                       <button
                         onClick={() => handleResolveAlert(alert.id)}
                         disabled={actionLoading}
-                        className="px-3 py-1.5 rounded-lg bg-white border border-gray-300 hover:bg-emerald-50 hover:border-emerald-300 hover:text-emerald-700 text-xs font-semibold text-gray-700 transition-all shrink-0 self-start sm:self-center"
+                        className="px-3 py-1.5 rounded-lg bg-white border border-[#DCE5E1] hover:bg-emerald-50 hover:border-emerald-300 hover:text-emerald-700 text-xs font-semibold text-[#17211F] transition-all shrink-0 self-start sm:self-center"
                       >
                         Resolve Alert
                       </button>

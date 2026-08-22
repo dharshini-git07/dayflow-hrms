@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import DayflowLogo from './DayflowLogo';
 import {
   LayoutDashboard,
   Users,
@@ -9,13 +10,11 @@ import {
   AlertTriangle,
   User,
   LogOut,
-  Sparkles,
   Menu,
   X,
   Bot,
   ChevronDown,
-  Bell,
-  Search
+  Bell
 } from 'lucide-react';
 
 export default function Layout({ children }) {
@@ -79,18 +78,18 @@ export default function Layout({ children }) {
   };
 
   return (
-    <div className="min-h-screen bg-[#F7F8FC] text-gray-900 flex flex-col md:flex-row font-sans">
+    <div className="min-h-screen bg-[#F6F8F7] text-[#17211F] flex flex-col md:flex-row font-sans">
       {/* Mobile Header */}
-      <div className="md:hidden flex items-center justify-between px-4 py-3 bg-white border-b border-gray-200">
+      <div className="md:hidden flex items-center justify-between px-4 py-3 bg-white border-b border-[#DCE5E1]">
         <div className="flex items-center space-x-2">
-          <div className="p-2 bg-indigo-50 border border-indigo-100 rounded-lg text-indigo-600">
-            <Sparkles className="w-5 h-5" />
+          <div className="p-2 bg-[#EAF5F2] border border-[#DCE5E1] rounded-lg text-[#0F5C4D]">
+            <DayflowLogo className="w-5 h-5" size={20} />
           </div>
-          <span className="font-bold text-gray-900 text-base tracking-tight">Dayflow HRMS</span>
+          <span className="font-bold text-[#17211F] text-base tracking-tight">DAYFLOW</span>
         </div>
         <button
           onClick={() => setMobileOpen(!mobileOpen)}
-          className="p-2 text-gray-500 hover:text-gray-900 rounded-lg focus:outline-none"
+          className="p-2 text-[#66736F] hover:text-[#17211F] rounded-lg focus:outline-none"
         >
           {mobileOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
         </button>
@@ -100,22 +99,22 @@ export default function Layout({ children }) {
       <aside
         className={`${
           mobileOpen ? 'block' : 'hidden'
-        } md:block w-full md:w-64 bg-white border-r border-gray-200 flex flex-col shrink-0 min-h-screen z-20`}
+        } md:block w-full md:w-64 bg-white border-r border-[#DCE5E1] flex flex-col shrink-0 min-h-screen z-20`}
       >
         {/* Brand Header */}
-        <div className="p-5 hidden md:flex items-center space-x-3 border-b border-gray-100">
-          <div className="p-2 bg-indigo-600 rounded-lg text-white shadow-xs">
-            <Sparkles className="w-5 h-5" />
+        <div className="p-5 hidden md:flex items-center space-x-3 border-b border-[#DCE5E1]/60">
+          <div className="p-2 bg-[#0F5C4D] rounded-lg text-white shadow-xs">
+            <DayflowLogo className="w-5 h-5 text-white" size={20} />
           </div>
           <div>
-            <h1 className="font-bold text-gray-900 text-base tracking-tight">Dayflow</h1>
-            <p className="text-[11px] text-gray-500 font-medium">Enterprise HR Platform</p>
+            <h1 className="font-bold text-[#17211F] text-base tracking-tight">DAYFLOW</h1>
+            <p className="text-[10px] text-[#66736F] font-medium">HRMS Platform</p>
           </div>
         </div>
 
         {/* Navigation Links */}
         <nav className="flex-1 p-4 space-y-1 overflow-y-auto">
-          <div className="px-3 pb-2 text-[10px] font-bold uppercase tracking-wider text-gray-400">
+          <div className="px-3 pb-2 text-[10px] font-bold uppercase tracking-wider text-[#66736F]">
             {isHR ? 'HR Operations' : 'Self Service'}
           </div>
           {navLinks.map((link) => {
@@ -128,17 +127,17 @@ export default function Layout({ children }) {
                 className={({ isActive }) =>
                   `group relative flex items-center space-x-3 px-3.5 py-2.5 rounded-lg text-xs font-semibold transition-all ${
                     isActive
-                      ? 'bg-indigo-50 text-indigo-600'
-                      : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50'
+                      ? 'bg-[#EAF5F2] text-[#0F5C4D]'
+                      : 'text-[#66736F] hover:text-[#17211F] hover:bg-[#F6F8F7]'
                   }`
                 }
               >
                 {({ isActive }) => (
                   <>
                     {isActive && (
-                      <span className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-6 bg-indigo-600 rounded-r-full" />
+                      <span className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-6 bg-[#0F5C4D] rounded-r-full" />
                     )}
-                    <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-indigo-600' : 'text-gray-400 group-hover:text-gray-600'}`} />
+                    <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-[#0F5C4D]' : 'text-[#66736F] group-hover:text-[#17211F]'}`} />
                     <span>{link.label}</span>
                   </>
                 )}
@@ -148,14 +147,14 @@ export default function Layout({ children }) {
         </nav>
 
         {/* Sidebar Footer Account Badge */}
-        <div className="p-4 border-t border-gray-100 bg-gray-50/50">
+        <div className="p-4 border-t border-[#DCE5E1]/60 bg-[#F6F8F7]/50">
           <div className="flex items-center space-x-3">
-            <div className="w-9 h-9 rounded-full bg-indigo-100 border border-indigo-200 flex items-center justify-center font-bold text-xs text-indigo-700 shrink-0">
+            <div className="w-9 h-9 rounded-full bg-[#EAF5F2] border border-[#DCE5E1] flex items-center justify-center font-bold text-xs text-[#0F5C4D] shrink-0">
               {fullName.charAt(0)}
             </div>
             <div className="overflow-hidden">
-              <p className="text-xs font-semibold text-gray-900 truncate">{fullName}</p>
-              <span className="text-[10px] font-bold text-gray-500 uppercase">{user?.role}</span>
+              <p className="text-xs font-semibold text-[#17211F] truncate">{fullName}</p>
+              <span className="text-[10px] font-bold text-[#66736F] uppercase">{user?.role}</span>
             </div>
           </div>
         </div>
@@ -164,52 +163,55 @@ export default function Layout({ children }) {
       {/* Main Content Area with Header */}
       <div className="flex-1 min-w-0 flex flex-col min-h-screen">
         {/* Top Header Bar */}
-        <header className="bg-white border-b border-gray-200 px-6 py-3.5 flex items-center justify-between sticky top-0 z-10">
+        <header className="bg-white border-b border-[#DCE5E1] px-6 py-3.5 flex items-center justify-between sticky top-0 z-10">
           <div>
-            <h2 className="text-lg font-bold text-gray-900 tracking-tight">{getPageTitle()}</h2>
+            <h2 className="text-lg font-bold text-[#17211F] tracking-tight">{getPageTitle()}</h2>
           </div>
 
           <div className="flex items-center space-x-4">
             {/* Notification Icon */}
-            <button className="p-2 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-50 relative">
+            <button className="p-2 rounded-lg text-[#66736F] hover:text-[#17211F] hover:bg-[#F6F8F7] relative">
               <Bell className="w-4 h-4" />
-              <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-indigo-600" />
+              <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#18A67A]" />
             </button>
 
-            <div className="h-4 w-px bg-gray-200" />
+            <div className="h-4 w-px bg-[#DCE5E1]" />
 
             {/* Profile Dropdown */}
             <div className="relative" ref={dropdownRef}>
               <button
                 onClick={() => setProfileDropdownOpen(!profileDropdownOpen)}
-                className="flex items-center space-x-2.5 p-1 rounded-lg hover:bg-gray-50 transition-all focus:outline-none"
+                className="flex items-center space-x-2.5 p-1 rounded-lg hover:bg-[#F6F8F7] transition-all focus:outline-none"
               >
-                <div className="w-8 h-8 rounded-full bg-indigo-600 text-white flex items-center justify-center font-bold text-xs shadow-xs">
+                <div className="w-8 h-8 rounded-full bg-[#0F5C4D] text-white flex items-center justify-center font-bold text-xs shadow-xs">
                   {fullName.charAt(0)}
                 </div>
                 <div className="hidden sm:block text-left">
-                  <p className="text-xs font-semibold text-gray-900 leading-none">{fullName}</p>
-                  <p className="text-[10px] text-gray-500 font-medium mt-0.5">{user?.role}</p>
+                  <p className="text-xs font-semibold text-[#17211F] leading-none">{fullName}</p>
+                  <p className="text-[10px] text-[#66736F] font-medium mt-0.5">{user?.role}</p>
                 </div>
-                <ChevronDown className="w-3.5 h-3.5 text-gray-400" />
+                <ChevronDown className="w-3.5 h-3.5 text-[#66736F]" />
               </button>
 
               {profileDropdownOpen && (
-                <div className="absolute right-0 mt-2 w-48 bg-white border border-gray-200 rounded-xl shadow-lg py-1.5 text-xs z-30 animate-in fade-in duration-100">
-                  <div className="px-4 py-2 border-b border-gray-100">
-                    <p className="font-semibold text-gray-900 truncate">{fullName}</p>
-                    <p className="text-[11px] text-gray-500 truncate">{user?.email}</p>
+                <div className="absolute right-0 mt-2 w-48 bg-white border border-[#DCE5E1] rounded-xl shadow-lg py-1.5 text-xs z-30 animate-in fade-in duration-100">
+                  <div className="px-4 py-2 border-b border-[#DCE5E1]/60">
+                    <p className="font-semibold text-[#17211F] truncate">{fullName}</p>
+                    <p className="text-[11px] text-[#66736F] truncate">{user?.email}</p>
                   </div>
                   <button
-                    onClick={() => { setProfileDropdownOpen(false); navigate(isHR ? '/command-center' : '/profile'); }}
-                    className="w-full text-left px-4 py-2 text-gray-700 hover:bg-gray-50 font-medium flex items-center space-x-2"
+                    onClick={() => {
+                      setProfileDropdownOpen(false);
+                      navigate('/profile');
+                    }}
+                    className="w-full text-left px-4 py-2 text-[#17211F] hover:bg-[#F6F8F7] font-medium flex items-center space-x-2"
                   >
-                    <User className="w-3.5 h-3.5 text-gray-400" />
+                    <User className="w-3.5 h-3.5 text-[#66736F]" />
                     <span>My Profile</span>
                   </button>
                   <button
                     onClick={() => { setProfileDropdownOpen(false); handleLogout(); }}
-                    className="w-full text-left px-4 py-2 text-rose-600 hover:bg-rose-50 font-medium flex items-center space-x-2 border-t border-gray-100"
+                    className="w-full text-left px-4 py-2 text-rose-600 hover:bg-rose-50 font-medium flex items-center space-x-2 border-t border-[#DCE5E1]/60"
                   >
                     <LogOut className="w-3.5 h-3.5 text-rose-500" />
                     <span>Log Out</span>

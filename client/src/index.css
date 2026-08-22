@@ -2,14 +2,16 @@
 
 @layer base {
   :root {
-    --bg-main: #F7F8FC;
+    --primary: #0F5C4D;
+    --primary-dark: #0A4338;
+    --primary-hover: #0A4338;
+    --primary-light: #EAF5F2;
+    --accent: #18A67A;
+    --bg-main: #F6F8F7;
     --bg-surface: #FFFFFF;
-    --border-color: #E5E7EB;
-    --text-main: #111827;
-    --text-muted: #6B7280;
-    --primary: #4F46E5;
-    --primary-hover: #4338CA;
-    --primary-light: #EEF2FF;
+    --text-main: #17211F;
+    --text-muted: #66736F;
+    --border-color: #DCE5E1;
   }
 
   body {
@@ -29,9 +31,9 @@
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #CBD5E1;
+  background: #C4D3CD;
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #94A3B8;
+  background: #9DB4AB;
 }

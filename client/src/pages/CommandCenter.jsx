@@ -9,12 +9,8 @@ import {
   CalendarDays,
   AlertTriangle,
   RefreshCw,
-  TrendingUp,
   CheckCircle2,
-  XCircle,
-  AlertCircle,
-  Activity,
-  ArrowUpRight
+  AlertCircle
 } from 'lucide-react';
 import {
   BarChart,
@@ -23,9 +19,7 @@ import {
   YAxis,
   CartesianGrid,
   Tooltip,
-  ResponsiveContainer,
-  LineChart,
-  Line
+  ResponsiveContainer
 } from 'recharts';
 
 export default function CommandCenter() {
@@ -167,17 +161,17 @@ export default function CommandCenter() {
     <Layout>
       <div className="space-y-6">
         {/* Welcome Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-gray-200">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#DCE5E1]">
           <div>
-            <h1 className="text-xl font-bold text-gray-900 tracking-tight">Good morning, HR Manager</h1>
-            <p className="text-xs text-gray-500 mt-1">Here is what is happening across your workforce operations today.</p>
+            <h1 className="text-xl font-bold text-[#17211F] tracking-tight">Good morning, HR Manager</h1>
+            <p className="text-xs text-[#66736F] mt-1">Here is what is happening across your workforce operations today.</p>
           </div>
           <button
             onClick={loadDashboardData}
             disabled={loading}
-            className="flex items-center space-x-2 px-3.5 py-2 rounded-lg bg-white border border-gray-200 text-gray-700 hover:bg-gray-50 text-xs font-semibold shadow-xs transition-all"
+            className="flex items-center space-x-2 px-3.5 py-2 rounded-lg bg-white border border-[#DCE5E1] text-[#17211F] hover:bg-[#F6F8F7] text-xs font-semibold shadow-xs transition-all"
           >
-            <RefreshCw className={`w-3.5 h-3.5 text-gray-500 ${loading ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`w-3.5 h-3.5 text-[#66736F] ${loading ? 'animate-spin' : ''}`} />
             <span>Refresh Overview</span>
           </button>
         </div>
@@ -203,7 +197,7 @@ export default function CommandCenter() {
             title="Total Employees"
             value={stats.totalEmployees}
             icon={Users}
-            color="indigo"
+            color="emerald"
             subtitle="Active company headcount"
             loading={loading}
           />
@@ -236,37 +230,37 @@ export default function CommandCenter() {
         {/* Analytics Section */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Attendance Overview Bar Chart (2 cols) */}
-          <div className="lg:col-span-2 bg-white border border-gray-200 rounded-xl p-5 shadow-xs space-y-4">
+          <div className="lg:col-span-2 bg-white border border-[#DCE5E1] rounded-xl p-5 shadow-xs space-y-4">
             <div className="flex items-center justify-between">
               <div>
-                <h3 className="text-sm font-bold text-gray-900">Workforce Attendance Overview</h3>
-                <p className="text-[11px] text-gray-500">Distribution across attendance statuses</p>
+                <h3 className="text-sm font-bold text-[#17211F]">Workforce Attendance Overview</h3>
+                <p className="text-[11px] text-[#66736F]">Distribution across attendance statuses</p>
               </div>
-              <span className="text-xs font-semibold text-indigo-600 bg-indigo-50 px-2.5 py-1 rounded-md">Real-time</span>
+              <span className="text-xs font-semibold text-[#0F5C4D] bg-[#EAF5F2] px-2.5 py-1 rounded-md border border-[#DCE5E1]">Real-time</span>
             </div>
 
             <div className="h-64 w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={attendanceData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#F1F5F9" />
-                  <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#64748B' }} axisLine={false} tickLine={false} />
-                  <YAxis tick={{ fontSize: 11, fill: '#64748B' }} axisLine={false} tickLine={false} />
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E5EAE8" />
+                  <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#66736F' }} axisLine={false} tickLine={false} />
+                  <YAxis tick={{ fontSize: 11, fill: '#66736F' }} axisLine={false} tickLine={false} />
                   <Tooltip
-                    contentStyle={{ backgroundColor: '#FFFFFF', borderColor: '#E2E8F0', borderRadius: '8px', fontSize: '12px' }}
+                    contentStyle={{ backgroundColor: '#FFFFFF', borderColor: '#DCE5E1', borderRadius: '8px', fontSize: '12px' }}
                   />
-                  <Bar dataKey="count" fill="#4F46E5" radius={[6, 6, 0, 0]} barSize={40} />
+                  <Bar dataKey="count" fill="#0F5C4D" radius={[6, 6, 0, 0]} barSize={40} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
           </div>
 
           {/* Needs Attention Panel (1 col) */}
-          <div className="bg-white border border-gray-200 rounded-xl p-5 shadow-xs flex flex-col justify-between space-y-4">
+          <div className="bg-white border border-[#DCE5E1] rounded-xl p-5 shadow-xs flex flex-col justify-between space-y-4">
             <div>
-              <div className="flex items-center justify-between border-b border-gray-100 pb-3">
+              <div className="flex items-center justify-between border-b border-[#DCE5E1]/60 pb-3">
                 <div className="flex items-center space-x-2">
                   <AlertTriangle className="w-4 h-4 text-rose-600" />
-                  <h3 className="text-sm font-bold text-gray-900">Needs Attention</h3>
+                  <h3 className="text-sm font-bold text-[#17211F]">Needs Attention</h3>
                 </div>
                 <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-50 text-rose-600 border border-rose-100">
                   {needsAttention.length} Alerts
@@ -275,28 +269,28 @@ export default function CommandCenter() {
 
               <div className="mt-3 space-y-3">
                 {loading ? (
-                  <div className="py-8 text-center text-xs text-gray-400">Loading alerts...</div>
+                  <div className="py-8 text-center text-xs text-[#66736F]">Loading alerts...</div>
                 ) : needsAttention.length === 0 ? (
-                  <div className="py-8 text-center text-xs text-gray-500 bg-gray-50 rounded-lg">
+                  <div className="py-8 text-center text-xs text-[#66736F] bg-[#F6F8F7] rounded-lg">
                     No active anomaly alerts requiring immediate attention.
                   </div>
                 ) : (
                   needsAttention.map((alert) => (
-                    <div key={alert.id} className="p-3 rounded-lg bg-gray-50 border border-gray-200/80 space-y-1.5 text-xs">
+                    <div key={alert.id} className="p-3 rounded-lg bg-[#F6F8F7] border border-[#DCE5E1] space-y-1.5 text-xs">
                       <div className="flex items-center justify-between">
-                        <span className="font-semibold text-gray-900">
+                        <span className="font-semibold text-[#17211F]">
                           {alert.employee?.firstName} {alert.employee?.lastName}
                         </span>
                         <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 uppercase">
                           {alert.severity}
                         </span>
                       </div>
-                      <p className="text-[11px] text-gray-600">{alert.message}</p>
+                      <p className="text-[11px] text-[#66736F]">{alert.message}</p>
                       <div className="flex justify-end pt-1">
                         <button
                           onClick={() => handleResolveAlert(alert.id)}
                           disabled={actionLoading}
-                          className="text-[11px] font-semibold text-indigo-600 hover:text-indigo-800"
+                          className="text-[11px] font-semibold text-[#0F5C4D] hover:text-[#0A4338]"
                         >
                           Resolve Alert
                         </button>
@@ -310,26 +304,26 @@ export default function CommandCenter() {
         </div>
 
         {/* Pending Leaves Review Section */}
-        <div className="bg-white border border-gray-200 rounded-xl p-5 shadow-xs space-y-4">
-          <div className="flex items-center justify-between border-b border-gray-100 pb-3">
+        <div className="bg-white border border-[#DCE5E1] rounded-xl p-5 shadow-xs space-y-4">
+          <div className="flex items-center justify-between border-b border-[#DCE5E1]/60 pb-3">
             <div className="flex items-center space-x-2">
-              <CalendarDays className="w-4 h-4 text-indigo-600" />
-              <h3 className="text-sm font-bold text-gray-900">Pending Leave Approvals</h3>
+              <CalendarDays className="w-4 h-4 text-[#0F5C4D]" />
+              <h3 className="text-sm font-bold text-[#17211F]">Pending Leave Approvals</h3>
             </div>
-            <span className="text-xs font-semibold text-gray-500">{pendingLeaves.length} Pending</span>
+            <span className="text-xs font-semibold text-[#66736F]">{pendingLeaves.length} Pending</span>
           </div>
 
           {loading ? (
-            <div className="py-8 text-center text-xs text-gray-400">Loading leave requests...</div>
+            <div className="py-8 text-center text-xs text-[#66736F]">Loading leave requests...</div>
           ) : pendingLeaves.length === 0 ? (
-            <div className="py-8 text-center text-xs text-gray-500 bg-gray-50 rounded-lg">
+            <div className="py-8 text-center text-xs text-[#66736F] bg-[#F6F8F7] rounded-lg">
               No pending leave requests.
             </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
-                  <tr className="border-b border-gray-200 bg-gray-50/50 text-gray-500 font-semibold text-[11px]">
+                  <tr className="border-b border-[#DCE5E1] bg-[#F6F8F7]/50 text-[#66736F] font-semibold text-[11px]">
                     <th className="py-2.5 px-4">Employee</th>
                     <th className="py-2.5 px-4">Leave Type</th>
                     <th className="py-2.5 px-4">Duration</th>
@@ -337,24 +331,24 @@ export default function CommandCenter() {
                     <th className="py-2.5 px-4 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-100">
+                <tbody className="divide-y divide-[#DCE5E1]/60">
                   {pendingLeaves.map((leave) => (
-                    <tr key={leave.id} className="hover:bg-gray-50/60 transition-colors">
+                    <tr key={leave.id} className="hover:bg-[#F6F8F7]/60 transition-colors">
                       <td className="py-3 px-4">
-                        <span className="font-semibold text-gray-900">
+                        <span className="font-semibold text-[#17211F]">
                           {leave.employee?.firstName} {leave.employee?.lastName}
                         </span>
-                        <p className="text-[10px] text-gray-400 font-mono">{leave.employee?.employeeCode}</p>
+                        <p className="text-[10px] text-[#66736F] font-mono">{leave.employee?.employeeCode}</p>
                       </td>
                       <td className="py-3 px-4">
                         <span className="px-2 py-0.5 text-[10px] font-bold rounded bg-amber-50 text-amber-700 border border-amber-200">
                           {leave.leaveType}
                         </span>
                       </td>
-                      <td className="py-3 px-4 font-mono text-gray-600">
+                      <td className="py-3 px-4 font-mono text-[#66736F]">
                         {new Date(leave.startDate).toISOString().split('T')[0]} to {new Date(leave.endDate).toISOString().split('T')[0]}
                       </td>
-                      <td className="py-3 px-4 text-gray-600 truncate max-w-xs">{leave.reason}</td>
+                      <td className="py-3 px-4 text-[#66736F] truncate max-w-xs">{leave.reason}</td>
                       <td className="py-3 px-4 text-right">
                         <div className="flex items-center justify-end space-x-2">
                           <button
@@ -367,7 +361,7 @@ export default function CommandCenter() {
                           <button
                             onClick={() => handleApproveLeave(leave.id)}
                             disabled={actionLoading}
-                            className="px-2.5 py-1 rounded bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-semibold transition-all shadow-xs"
+                            className="px-2.5 py-1 rounded bg-[#0F5C4D] hover:bg-[#0A4338] text-white text-[11px] font-semibold transition-all shadow-xs"
                           >
                             Approve
                           </button>
@@ -385,20 +379,20 @@ export default function CommandCenter() {
       {/* Reject Modal */}
       <Modal isOpen={rejectModalOpen} onClose={() => setRejectModalOpen(false)} title="Reject Leave Request">
         <form onSubmit={handleRejectLeaveSubmit} className="space-y-4 text-xs">
-          <p className="text-gray-500">Please provide a mandatory reason for rejecting this leave request.</p>
+          <p className="text-[#66736F]">Please provide a mandatory reason for rejecting this leave request.</p>
           <textarea
             value={rejectionReason}
             onChange={(e) => setRejectionReason(e.target.value)}
             required
             rows={3}
             placeholder="Reason for rejection..."
-            className="w-full px-3 py-2 bg-white border border-gray-300 rounded-lg text-gray-900 focus:outline-none focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600"
+            className="w-full px-3 py-2 bg-white border border-[#DCE5E1] rounded-lg text-[#17211F] focus:outline-none focus:border-[#0F5C4D]"
           />
           <div className="flex justify-end space-x-2">
             <button
               type="button"
               onClick={() => setRejectModalOpen(false)}
-              className="px-3.5 py-2 rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200 font-medium"
+              className="px-3.5 py-2 rounded-lg bg-[#F6F8F7] text-[#17211F] font-medium"
             >
               Cancel
             </button>

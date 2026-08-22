@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import api from '../services/api';
 import Layout from '../components/common/Layout';
-import { Clock, Play, LogOut as OutIcon, CheckCircle2, AlertCircle, Calendar } from 'lucide-react';
+import { Clock, Play, LogOut as OutIcon, CheckCircle2, AlertCircle } from 'lucide-react';
 
 export default function MyAttendance() {
   const [todayAttendance, setTodayAttendance] = useState(null);
@@ -70,9 +70,9 @@ export default function MyAttendance() {
     <Layout>
       <div className="space-y-6">
         {/* Header */}
-        <div className="pb-4 border-b border-gray-200">
-          <h1 className="text-xl font-bold text-gray-900 tracking-tight">My Attendance</h1>
-          <p className="text-xs text-gray-500 mt-1">Track your daily check-in, check-out and work hours history</p>
+        <div className="pb-4 border-b border-[#DCE5E1]">
+          <h1 className="text-xl font-bold text-[#17211F] tracking-tight">My Attendance</h1>
+          <p className="text-xs text-[#66736F] mt-1">Track your daily check-in, check-out and work hours history</p>
         </div>
 
         {/* Feedback Messages */}
@@ -91,11 +91,11 @@ export default function MyAttendance() {
         )}
 
         {/* Today's Status Card */}
-        <div className="bg-white border border-gray-200 rounded-xl p-6 shadow-xs space-y-4">
-          <div className="flex items-center justify-between border-b border-gray-100 pb-3">
+        <div className="bg-white border border-[#DCE5E1] rounded-xl p-6 shadow-xs space-y-4">
+          <div className="flex items-center justify-between border-b border-[#DCE5E1]/60 pb-3">
             <div className="flex items-center space-x-2">
-              <Clock className="w-4 h-4 text-indigo-600" />
-              <h3 className="text-sm font-bold text-gray-900">Today's Attendance Status</h3>
+              <Clock className="w-4 h-4 text-[#0F5C4D]" />
+              <h3 className="text-sm font-bold text-[#17211F]">Today's Attendance Status</h3>
             </div>
             <span
               className={`px-2.5 py-0.5 text-[10px] font-bold rounded-full border ${
@@ -111,23 +111,23 @@ export default function MyAttendance() {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs font-mono">
-            <div className="p-3.5 rounded-lg bg-gray-50 border border-gray-200 space-y-1">
-              <span className="text-gray-500 font-sans">Check-In Time</span>
-              <p className="text-base font-bold text-gray-900">
+            <div className="p-3.5 rounded-lg bg-[#F6F8F7] border border-[#DCE5E1] space-y-1">
+              <span className="text-[#66736F] font-sans">Check-In Time</span>
+              <p className="text-base font-bold text-[#17211F]">
                 {att?.checkIn ? new Date(att.checkIn).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '--:--'}
               </p>
             </div>
 
-            <div className="p-3.5 rounded-lg bg-gray-50 border border-gray-200 space-y-1">
-              <span className="text-gray-500 font-sans">Check-Out Time</span>
-              <p className="text-base font-bold text-gray-900">
+            <div className="p-3.5 rounded-lg bg-[#F6F8F7] border border-[#DCE5E1] space-y-1">
+              <span className="text-[#66736F] font-sans">Check-Out Time</span>
+              <p className="text-base font-bold text-[#17211F]">
                 {att?.checkOut ? new Date(att.checkOut).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '--:--'}
               </p>
             </div>
 
-            <div className="p-3.5 rounded-lg bg-indigo-50/50 border border-indigo-100 space-y-1">
-              <span className="text-gray-500 font-sans">Total Work Hours</span>
-              <p className="text-base font-bold text-indigo-700">{att?.workHours || 0} hrs</p>
+            <div className="p-3.5 rounded-lg bg-[#EAF5F2] border border-[#DCE5E1] space-y-1">
+              <span className="text-[#66736F] font-sans">Total Work Hours</span>
+              <p className="text-base font-bold text-[#0F5C4D]">{att?.workHours || 0} hrs</p>
             </div>
           </div>
 
@@ -136,7 +136,7 @@ export default function MyAttendance() {
               <button
                 onClick={handleCheckIn}
                 disabled={actionLoading}
-                className="flex items-center space-x-2 px-5 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition-all disabled:opacity-50"
+                className="flex items-center space-x-2 px-5 py-2.5 rounded-lg bg-[#0F5C4D] hover:bg-[#0A4338] text-white text-xs font-bold shadow-xs transition-all disabled:opacity-50"
               >
                 <Play className="w-4 h-4 fill-current" />
                 <span>Check In Now</span>
@@ -151,29 +151,29 @@ export default function MyAttendance() {
                 <span>Check Out Now</span>
               </button>
             ) : (
-              <div className="px-4 py-2 bg-gray-50 border border-gray-200 text-xs text-gray-500 rounded-lg">
-                Today's attendance completed.
+              <div className="px-4 py-2 bg-[#F6F8F7] border border-[#DCE5E1] text-xs text-[#66736F] rounded-lg font-semibold">
+                Today's attendance completed. Checked Out ✓
               </div>
             )}
           </div>
         </div>
 
         {/* History Table */}
-        <div className="bg-white border border-gray-200 rounded-xl shadow-xs overflow-hidden">
-          <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
-            <h3 className="text-sm font-bold text-gray-900">Attendance History</h3>
-            <span className="text-xs font-semibold text-gray-500 font-mono">{history.length} Entries</span>
+        <div className="bg-white border border-[#DCE5E1] rounded-xl shadow-xs overflow-hidden">
+          <div className="px-5 py-4 border-b border-[#DCE5E1]/60 flex items-center justify-between">
+            <h3 className="text-sm font-bold text-[#17211F]">Attendance History</h3>
+            <span className="text-xs font-semibold text-[#66736F] font-mono">{history.length} Entries</span>
           </div>
 
           {loading ? (
-            <div className="py-12 text-center text-xs text-gray-400">Loading attendance history...</div>
+            <div className="py-12 text-center text-xs text-[#66736F]">Loading attendance history...</div>
           ) : history.length === 0 ? (
-            <div className="py-12 text-center text-xs text-gray-500">No attendance history found.</div>
+            <div className="py-12 text-center text-xs text-[#66736F]">No attendance history found.</div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
-                  <tr className="border-b border-gray-200 bg-gray-50/50 text-gray-500 font-semibold text-[11px] uppercase">
+                  <tr className="border-b border-[#DCE5E1] bg-[#F6F8F7]/50 text-[#66736F] font-semibold text-[11px] uppercase">
                     <th className="py-3 px-4">Date</th>
                     <th className="py-3 px-4">Status</th>
                     <th className="py-3 px-4">Check In</th>
@@ -181,15 +181,15 @@ export default function MyAttendance() {
                     <th className="py-3 px-4">Work Hours</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-100 font-mono">
+                <tbody className="divide-y divide-[#DCE5E1]/60 font-mono">
                   {history.map((item) => {
                     const dateStr = new Date(item.date).toISOString().split('T')[0];
                     const inStr = item.checkIn ? new Date(item.checkIn).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '--:--';
                     const outStr = item.checkOut ? new Date(item.checkOut).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '--:--';
 
                     return (
-                      <tr key={item.id} className="hover:bg-gray-50/70 transition-colors">
-                        <td className="py-3.5 px-4 font-semibold text-gray-900">{dateStr}</td>
+                      <tr key={item.id} className="hover:bg-[#F6F8F7]/70 transition-colors">
+                        <td className="py-3.5 px-4 font-semibold text-[#17211F]">{dateStr}</td>
                         <td className="py-3.5 px-4 font-sans">
                           <span
                             className={`px-2 py-0.5 text-[10px] font-bold rounded uppercase border ${
@@ -203,9 +203,9 @@ export default function MyAttendance() {
                             {item.status}
                           </span>
                         </td>
-                        <td className="py-3.5 px-4 text-gray-600">{inStr}</td>
-                        <td className="py-3.5 px-4 text-gray-600">{outStr}</td>
-                        <td className="py-3.5 px-4 font-bold text-indigo-600">{item.workHours || 0} hrs</td>
+                        <td className="py-3.5 px-4 text-[#66736F]">{inStr}</td>
+                        <td className="py-3.5 px-4 text-[#66736F]">{outStr}</td>
+                        <td className="py-3.5 px-4 font-bold text-[#0F5C4D]">{item.workHours || 0} hrs</td>
                       </tr>
                     );
                   })}

@@ -60,15 +60,15 @@ export default function MyLeaves() {
     <Layout>
       <div className="space-y-6">
         {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-gray-200">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#DCE5E1]">
           <div>
-            <h1 className="text-xl font-bold text-gray-900 tracking-tight">My Leave Requests</h1>
-            <p className="text-xs text-gray-500 mt-1">Apply for time off and track application status</p>
+            <h1 className="text-xl font-bold text-[#17211F] tracking-tight">My Leave Requests</h1>
+            <p className="text-xs text-[#66736F] mt-1">Apply for time off and track application status</p>
           </div>
 
           <button
             onClick={() => setApplyModalOpen(true)}
-            className="flex items-center space-x-2 px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-xs transition-all"
+            className="flex items-center space-x-2 px-3.5 py-2 rounded-lg bg-[#0F5C4D] hover:bg-[#0A4338] text-white text-xs font-semibold shadow-xs transition-all"
           >
             <Plus className="w-4 h-4" />
             <span>Apply for Leave</span>
@@ -91,24 +91,24 @@ export default function MyLeaves() {
         )}
 
         {/* Leaves Table Card */}
-        <div className="bg-white border border-gray-200 rounded-xl shadow-xs overflow-hidden">
-          <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
+        <div className="bg-white border border-[#DCE5E1] rounded-xl shadow-xs overflow-hidden">
+          <div className="px-5 py-4 border-b border-[#DCE5E1]/60 flex items-center justify-between">
             <div className="flex items-center space-x-2">
-              <CalendarDays className="w-4 h-4 text-indigo-600" />
-              <h3 className="text-sm font-bold text-gray-900">Leave Applications</h3>
+              <CalendarDays className="w-4 h-4 text-[#0F5C4D]" />
+              <h3 className="text-sm font-bold text-[#17211F]">Leave Applications</h3>
             </div>
-            <span className="text-xs font-semibold text-gray-500 font-mono">{leaves.length} Applications</span>
+            <span className="text-xs font-semibold text-[#66736F] font-mono">{leaves.length} Applications</span>
           </div>
 
           {loading ? (
-            <div className="py-12 text-center text-xs text-gray-400">Loading leave requests...</div>
+            <div className="py-12 text-center text-xs text-[#66736F]">Loading leave requests...</div>
           ) : leaves.length === 0 ? (
-            <div className="py-12 text-center text-xs text-gray-500">No leave applications found.</div>
+            <div className="py-12 text-center text-xs text-[#66736F]">No leave applications found.</div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
-                  <tr className="border-b border-gray-200 bg-gray-50/50 text-gray-500 font-semibold text-[11px] uppercase">
+                  <tr className="border-b border-[#DCE5E1] bg-[#F6F8F7]/50 text-[#66736F] font-semibold text-[11px] uppercase">
                     <th className="py-3 px-4">Leave Type</th>
                     <th className="py-3 px-4">Start Date</th>
                     <th className="py-3 px-4">End Date</th>
@@ -116,7 +116,7 @@ export default function MyLeaves() {
                     <th className="py-3 px-4">Status</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-100 font-mono">
+                <tbody className="divide-y divide-[#DCE5E1]/60 font-mono">
                   {leaves.map((leave) => {
                     const startStr = new Date(leave.startDate).toISOString().split('T')[0];
                     const endStr = new Date(leave.endDate).toISOString().split('T')[0];
@@ -125,15 +125,15 @@ export default function MyLeaves() {
                     const isRejected = leave.status === 'REJECTED';
 
                     return (
-                      <tr key={leave.id} className="hover:bg-gray-50/70 transition-colors">
+                      <tr key={leave.id} className="hover:bg-[#F6F8F7]/70 transition-colors">
                         <td className="py-3.5 px-4 font-sans">
-                          <span className="px-2 py-0.5 text-[10px] font-bold rounded bg-indigo-50 text-indigo-700 border border-indigo-200">
+                          <span className="px-2 py-0.5 text-[10px] font-bold rounded bg-[#EAF5F2] text-[#0F5C4D] border border-[#DCE5E1]">
                             {leave.leaveType}
                           </span>
                         </td>
-                        <td className="py-3.5 px-4 text-gray-700">{startStr}</td>
-                        <td className="py-3.5 px-4 text-gray-700">{endStr}</td>
-                        <td className="py-3.5 px-4 font-sans text-gray-600 truncate max-w-xs">{leave.reason}</td>
+                        <td className="py-3.5 px-4 text-[#17211F]">{startStr}</td>
+                        <td className="py-3.5 px-4 text-[#17211F]">{endStr}</td>
+                        <td className="py-3.5 px-4 font-sans text-[#66736F] truncate max-w-xs">{leave.reason}</td>
                         <td className="py-3.5 px-4 font-sans">
                           <span
                             className={`px-2.5 py-0.5 text-[10px] font-bold rounded uppercase border ${
@@ -161,11 +161,11 @@ export default function MyLeaves() {
       <Modal isOpen={applyModalOpen} onClose={() => setApplyModalOpen(false)} title="Apply for Time Off">
         <form onSubmit={handleApplySubmit} className="space-y-3.5 text-xs">
           <div>
-            <label className="font-semibold text-gray-700 mb-1 block">Leave Type</label>
+            <label className="font-semibold text-[#17211F] mb-1 block">Leave Type</label>
             <select
               value={formData.leaveType}
               onChange={(e) => setFormData({ ...formData, leaveType: e.target.value })}
-              className="w-full px-3 py-2 bg-white border border-gray-300 rounded-lg text-gray-900 focus:outline-none focus:border-indigo-600"
+              className="w-full px-3 py-2 bg-white border border-[#DCE5E1] rounded-lg text-[#17211F] focus:outline-none focus:border-[#0F5C4D]"
             >
               <option value="PAID">PAID LEAVE</option>
               <option value="SICK">SICK LEAVE</option>
@@ -175,44 +175,44 @@ export default function MyLeaves() {
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="font-semibold text-gray-700 mb-1 block">Start Date</label>
+              <label className="font-semibold text-[#17211F] mb-1 block">Start Date</label>
               <input
                 type="date"
                 value={formData.startDate}
                 onChange={(e) => setFormData({ ...formData, startDate: e.target.value })}
                 required
-                className="w-full px-3 py-2 bg-white border border-gray-300 rounded-lg text-gray-900 focus:outline-none focus:border-indigo-600"
+                className="w-full px-3 py-2 bg-white border border-[#DCE5E1] rounded-lg text-[#17211F] focus:outline-none focus:border-[#0F5C4D]"
               />
             </div>
             <div>
-              <label className="font-semibold text-gray-700 mb-1 block">End Date</label>
+              <label className="font-semibold text-[#17211F] mb-1 block">End Date</label>
               <input
                 type="date"
                 value={formData.endDate}
                 onChange={(e) => setFormData({ ...formData, endDate: e.target.value })}
                 required
-                className="w-full px-3 py-2 bg-white border border-gray-300 rounded-lg text-gray-900 focus:outline-none focus:border-indigo-600"
+                className="w-full px-3 py-2 bg-white border border-[#DCE5E1] rounded-lg text-[#17211F] focus:outline-none focus:border-[#0F5C4D]"
               />
             </div>
           </div>
 
           <div>
-            <label className="font-semibold text-gray-700 mb-1 block">Reason for Leave</label>
+            <label className="font-semibold text-[#17211F] mb-1 block">Reason for Leave</label>
             <textarea
               value={formData.reason}
               onChange={(e) => setFormData({ ...formData, reason: e.target.value })}
               required
               rows={3}
               placeholder="State reason for time off..."
-              className="w-full px-3 py-2 bg-white border border-gray-300 rounded-lg text-gray-900 focus:outline-none focus:border-indigo-600"
+              className="w-full px-3 py-2 bg-white border border-[#DCE5E1] rounded-lg text-[#17211F] focus:outline-none focus:border-[#0F5C4D]"
             />
           </div>
 
           <div className="flex justify-end space-x-2 pt-2">
-            <button type="button" onClick={() => setApplyModalOpen(false)} className="px-3.5 py-2 rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200 font-medium">
+            <button type="button" onClick={() => setApplyModalOpen(false)} className="px-3.5 py-2 rounded-lg bg-[#F6F8F7] text-[#17211F] font-medium">
               Cancel
             </button>
-            <button type="submit" disabled={submitting} className="px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold disabled:opacity-50">
+            <button type="submit" disabled={submitting} className="px-3.5 py-2 rounded-lg bg-[#0F5C4D] hover:bg-[#0A4338] text-white font-semibold disabled:opacity-50">
               {submitting ? 'Submitting...' : 'Submit Request'}
             </button>
           </div>

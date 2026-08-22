@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import api from '../services/api';
 import Layout from '../components/common/Layout';
-import { Clock, Filter, AlertCircle, ChevronLeft, ChevronRight, Users, CheckCircle2, XCircle } from 'lucide-react';
+import { Clock, AlertCircle, ChevronLeft, ChevronRight } from 'lucide-react';
 
 export default function Attendance() {
   const [attendanceRecords, setAttendanceRecords] = useState([]);
@@ -36,22 +36,22 @@ export default function Attendance() {
     <Layout>
       <div className="space-y-6">
         {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-gray-200">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#DCE5E1]">
           <div>
-            <h1 className="text-xl font-bold text-gray-900 tracking-tight">Workforce Attendance</h1>
-            <p className="text-xs text-gray-500 mt-1">Company-wide daily attendance & check-in logs</p>
+            <h1 className="text-xl font-bold text-[#17211F] tracking-tight">Workforce Attendance</h1>
+            <p className="text-xs text-[#66736F] mt-1">Company-wide daily attendance & check-in logs</p>
           </div>
 
           {/* Status Filters */}
-          <div className="flex items-center space-x-1.5 bg-gray-100 p-1 rounded-lg border border-gray-200">
+          <div className="flex items-center space-x-1.5 bg-[#F6F8F7] p-1 rounded-lg border border-[#DCE5E1]">
             {['', 'PRESENT', 'ABSENT', 'HALF_DAY', 'LEAVE'].map((st) => (
               <button
                 key={st}
                 onClick={() => setStatusFilter(st)}
                 className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-all ${
                   statusFilter === st
-                    ? 'bg-white text-indigo-600 shadow-xs'
-                    : 'text-gray-600 hover:text-gray-900'
+                    ? 'bg-white text-[#0F5C4D] shadow-xs'
+                    : 'text-[#66736F] hover:text-[#17211F]'
                 }`}
               >
                 {st === '' ? 'All' : st.replace('_', ' ')}
@@ -69,26 +69,26 @@ export default function Attendance() {
         )}
 
         {/* Attendance Records Table */}
-        <div className="bg-white border border-gray-200 rounded-xl shadow-xs overflow-hidden">
-          <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
+        <div className="bg-white border border-[#DCE5E1] rounded-xl shadow-xs overflow-hidden">
+          <div className="px-5 py-4 border-b border-[#DCE5E1]/60 flex items-center justify-between">
             <div className="flex items-center space-x-2">
-              <Clock className="w-4 h-4 text-indigo-600" />
-              <h3 className="text-sm font-bold text-gray-900">Attendance Logs</h3>
+              <Clock className="w-4 h-4 text-[#0F5C4D]" />
+              <h3 className="text-sm font-bold text-[#17211F]">Attendance Logs</h3>
             </div>
-            <span className="text-xs font-semibold text-gray-500 font-mono">
+            <span className="text-xs font-semibold text-[#66736F] font-mono">
               Total {pagination.total} Records
             </span>
           </div>
 
           {loading ? (
-            <div className="py-12 text-center text-xs text-gray-400">Loading attendance logs...</div>
+            <div className="py-12 text-center text-xs text-[#66736F]">Loading attendance logs...</div>
           ) : attendanceRecords.length === 0 ? (
-            <div className="py-12 text-center text-xs text-gray-500">No attendance records matching filter.</div>
+            <div className="py-12 text-center text-xs text-[#66736F]">No attendance records matching filter.</div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
-                  <tr className="border-b border-gray-200 bg-gray-50/50 text-gray-500 font-semibold text-[11px] uppercase">
+                  <tr className="border-b border-[#DCE5E1] bg-[#F6F8F7]/50 text-[#66736F] font-semibold text-[11px] uppercase">
                     <th className="py-3 px-4">Date</th>
                     <th className="py-3 px-4">Employee</th>
                     <th className="py-3 px-4">Department</th>
@@ -98,7 +98,7 @@ export default function Attendance() {
                     <th className="py-3 px-4">Work Hours</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-100">
+                <tbody className="divide-y divide-[#DCE5E1]/60">
                   {attendanceRecords.map((record) => {
                     const empName = record.employee
                       ? `${record.employee.firstName} ${record.employee.lastName}`
@@ -108,15 +108,15 @@ export default function Attendance() {
                     const outStr = record.checkOut ? new Date(record.checkOut).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '--';
 
                     return (
-                      <tr key={record.id} className="hover:bg-gray-50/70 transition-colors">
-                        <td className="py-3.5 px-4 font-mono text-gray-700">{dateStr}</td>
+                      <tr key={record.id} className="hover:bg-[#F6F8F7]/70 transition-colors">
+                        <td className="py-3.5 px-4 font-mono text-[#66736F]">{dateStr}</td>
                         <td className="py-3.5 px-4">
                           <div>
-                            <span className="font-semibold text-gray-900">{empName}</span>
-                            <p className="text-[11px] font-mono text-gray-400">{record.employee?.employeeCode}</p>
+                            <span className="font-semibold text-[#17211F]">{empName}</span>
+                            <p className="text-[11px] font-mono text-[#66736F]">{record.employee?.employeeCode}</p>
                           </div>
                         </td>
-                        <td className="py-3.5 px-4 text-gray-600">{record.employee?.department || 'N/A'}</td>
+                        <td className="py-3.5 px-4 text-[#66736F]">{record.employee?.department || 'N/A'}</td>
                         <td className="py-3.5 px-4">
                           <span
                             className={`px-2.5 py-0.5 text-[10px] font-bold rounded uppercase border ${
@@ -130,9 +130,9 @@ export default function Attendance() {
                             {record.status}
                           </span>
                         </td>
-                        <td className="py-3.5 px-4 font-mono text-gray-600">{inStr}</td>
-                        <td className="py-3.5 px-4 font-mono text-gray-600">{outStr}</td>
-                        <td className="py-3.5 px-4 font-semibold text-indigo-600">{record.workHours || 0} hrs</td>
+                        <td className="py-3.5 px-4 font-mono text-[#66736F]">{inStr}</td>
+                        <td className="py-3.5 px-4 font-mono text-[#66736F]">{outStr}</td>
+                        <td className="py-3.5 px-4 font-semibold text-[#0F5C4D]">{record.workHours || 0} hrs</td>
                       </tr>
                     );
                   })}
@@ -143,20 +143,20 @@ export default function Attendance() {
 
           {/* Pagination */}
           {pagination.totalPages > 1 && (
-            <div className="flex items-center justify-between border-t border-gray-100 px-5 py-3 text-xs text-gray-500 bg-gray-50/50">
+            <div className="flex items-center justify-between border-t border-[#DCE5E1]/60 px-5 py-3 text-xs text-[#66736F] bg-[#F6F8F7]/50">
               <span>Page {pagination.page} of {pagination.totalPages}</span>
               <div className="flex items-center space-x-1.5">
                 <button
                   disabled={pagination.page <= 1}
                   onClick={() => loadAttendance(pagination.page - 1)}
-                  className="p-1.5 rounded-lg bg-white border border-gray-200 text-gray-600 hover:bg-gray-50 disabled:opacity-40"
+                  className="p-1.5 rounded-lg bg-white border border-[#DCE5E1] text-[#17211F] hover:bg-[#F6F8F7] disabled:opacity-40"
                 >
                   <ChevronLeft className="w-4 h-4" />
                 </button>
                 <button
                   disabled={pagination.page >= pagination.totalPages}
                   onClick={() => loadAttendance(pagination.page + 1)}
-                  className="p-1.5 rounded-lg bg-white border border-gray-200 text-gray-600 hover:bg-gray-50 disabled:opacity-40"
+                  className="p-1.5 rounded-lg bg-white border border-[#DCE5E1] text-[#17211F] hover:bg-[#F6F8F7] disabled:opacity-40"
                 >
                   <ChevronRight className="w-4 h-4" />
                 </button>
