@@ -1,0 +1,11 @@
+// Prisma Schema for Dayflow HRMS
+// Core models will be added in subsequent feature steps
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
