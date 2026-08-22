@@ -1,5 +1,4 @@
 // Prisma Schema for Dayflow HRMS
-// Core models will be added in subsequent feature steps
 
 generator client {
   provider = "prisma-client-js"
@@ -8,4 +7,208 @@ generator client {
 datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
+}
+
+// ------------------------------------------------------
+// Enums
+// ------------------------------------------------------
+
+enum Role {
+  EMPLOYEE
+  HR
+}
+
+enum AttendanceStatus {
+  PRESENT
+  ABSENT
+  HALF_DAY
+  LEAVE
+}
+
+enum LeaveType {
+  PAID
+  SICK
+  UNPAID
+}
+
+enum LeaveStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+// ------------------------------------------------------
+// Models
+// ------------------------------------------------------
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  passwordHash String   @map("password_hash")
+  role         Role     @default(EMPLOYEE)
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  employee       Employee?
+  activityLogs   ActivityLog[]
+  notifications  Notification[]
+  approvedLeaves LeaveRequest[]  @relation("ApprovedByHR")
+
+  @@map("users")
+}
+
+model Employee {
+  id           String   @id @default(uuid())
+  userId       String   @unique @map("user_id")
+  employeeCode String   @unique @map("employee_code")
+  firstName    String   @map("first_name")
+  lastName     String   @map("last_name")
+  department   String
+  designation  String
+  joiningDate  DateTime @map("joining_date") @db.Date
+  phone        String?
+  address      String?
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  user             User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  attendances      Attendance[]
+  leaveRequests    LeaveRequest[]    @relation("EmployeeLeaveRequests")
+  payrolls         Payroll[]
+  documents        Document[]
+  attendanceAlerts AttendanceAlert[]
+
+  @@index([department])
+  @@index([employeeCode])
+  @@map("employees")
+}
+
+model Attendance {
+  id         String           @id @default(uuid())
+  employeeId String           @map("employee_id")
+  date       DateTime         @db.Date
+  checkIn    DateTime?        @map("check_in")
+  checkOut   DateTime?        @map("check_out")
+  status     AttendanceStatus @default(PRESENT)
+  workHours  Float?           @default(0.0) @map("work_hours")
+  notes      String?
+  createdAt  DateTime         @default(now()) @map("created_at")
+  updatedAt  DateTime         @updatedAt @map("updated_at")
+
+  employee Employee          @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  alerts   AttendanceAlert[]
+
+  @@unique([employeeId, date])
+  @@index([date])
+  @@index([employeeId, date])
+  @@map("attendance")
+}
+
+model LeaveRequest {
+  id              String      @id @default(uuid())
+  employeeId      String      @map("employee_id")
+  leaveType       LeaveType   @map("leave_type")
+  startDate       DateTime    @map("start_date") @db.Date
+  endDate         DateTime    @map("end_date") @db.Date
+  reason          String
+  status          LeaveStatus @default(PENDING)
+  approvedBy      String?     @map("approved_by")
+  rejectionReason String?     @map("rejection_reason")
+  createdAt       DateTime    @default(now()) @map("created_at")
+  updatedAt       DateTime    @updatedAt @map("updated_at")
+
+  employee Employee @relation("EmployeeLeaveRequests", fields: [employeeId], references: [id], onDelete: Cascade)
+  approver User?    @relation("ApprovedByHR", fields: [approvedBy], references: [id], onDelete: SetNull)
+
+  @@index([employeeId])
+  @@index([status])
+  @@map("leave_requests")
+}
+
+model Payroll {
+  id          String    @id @default(uuid())
+  employeeId  String    @map("employee_id")
+  month       Int
+  year        Int
+  basicSalary Decimal   @map("basic_salary") @db.Decimal(12, 2)
+  allowances  Decimal   @default(0.00) @db.Decimal(12, 2)
+  deductions  Decimal   @default(0.00) @db.Decimal(12, 2)
+  netSalary   Decimal   @map("net_salary") @db.Decimal(12, 2)
+  paidAt      DateTime? @map("paid_at")
+  status      String    @default("PROCESSED")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@unique([employeeId, month, year])
+  @@index([employeeId])
+  @@map("payroll")
+}
+
+model Document {
+  id         String   @id @default(uuid())
+  employeeId String   @map("employee_id")
+  title      String
+  fileUrl    String   @map("file_url")
+  fileType   String   @map("file_type")
+  fileSize   Int?     @map("file_size")
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@index([employeeId])
+  @@map("documents")
+}
+
+model ActivityLog {
+  id        String   @id @default(uuid())
+  userId    String?  @map("user_id")
+  action    String
+  details   String?  @db.Text
+  ipAddress String?  @map("ip_address")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([createdAt])
+  @@map("activity_logs")
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  title     String
+  message   String   @db.Text
+  isRead    Boolean  @default(false) @map("is_read")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([isRead])
+  @@map("notifications")
+}
+
+model AttendanceAlert {
+  id           String      @id @default(uuid())
+  employeeId   String      @map("employee_id")
+  attendanceId String?     @map("attendance_id")
+  alertType    String      @map("alert_type")
+  severity     String      @default("MEDIUM")
+  message      String      @db.Text
+  isResolved   Boolean     @default(false) @map("is_resolved")
+  createdAt    DateTime    @default(now()) @map("created_at")
+  updatedAt    DateTime    @updatedAt @map("updated_at")
+
+  employee   Employee    @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  attendance Attendance? @relation(fields: [attendanceId], references: [id], onDelete: SetNull)
+
+  @@index([employeeId])
+  @@index([attendanceId])
+  @@index([isResolved])
+  @@map("attendance_alerts")
 }
