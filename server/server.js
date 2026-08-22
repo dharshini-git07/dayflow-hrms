@@ -2,7 +2,10 @@ require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
 const errorHandler = require('./src/middlewares/errorHandler');
+
 const authRoutes = require('./src/routes/auth.routes');
+const employeeRoutes = require('./src/routes/employee.routes');
+const attendanceRoutes = require('./src/routes/attendance.routes');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -22,6 +25,8 @@ app.get('/api/health', (req, res) => {
 
 // Mount API Routes
 app.use('/api/auth', authRoutes);
+app.use('/api/employees', employeeRoutes);
+app.use('/api/attendance', attendanceRoutes);
 
 // 404 Route Handler
 app.use((req, res, next) => {
@@ -36,7 +41,7 @@ app.use((req, res, next) => {
 // Centralized Error Handling Middleware
 app.use(errorHandler);
 
-// Start Server if not imported directly in test scripts
+// Start Server if run directly
 if (require.main === module) {
   app.listen(PORT, () => {
     console.log(`[Dayflow Server] Running on port ${PORT} in ${process.env.NODE_ENV || 'development'} mode`);
