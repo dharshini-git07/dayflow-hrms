@@ -50,9 +50,12 @@ export const api = {
   // Employees
   employees: {
     getSelf: () => request('/employees/me'),
+    updateSelf: (data) => request('/employees/me', { method: 'PUT', body: JSON.stringify(data) }),
     getAll: () => request('/employees'),
     getById: (id) => request(`/employees/${id}`),
-    create: (data) => request('/employees', { method: 'POST', body: JSON.stringify(data) })
+    create: (data) => request('/employees', { method: 'POST', body: JSON.stringify(data) }),
+    updateByHR: (id, data) => request(`/employees/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+    updatePayrollByHR: (id, data) => request(`/employees/${id}/payroll`, { method: 'PUT', body: JSON.stringify(data) })
   },
 
   // Attendance

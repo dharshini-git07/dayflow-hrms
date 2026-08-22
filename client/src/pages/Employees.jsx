@@ -15,7 +15,12 @@ import {
   CheckCircle2,
   DollarSign,
   Briefcase,
-  Clock
+  Clock,
+  Edit3,
+  Save,
+  Phone,
+  MapPin,
+  FileText
 } from 'lucide-react';
 
 export default function Employees() {
@@ -25,10 +30,25 @@ export default function Employees() {
   const [message, setMessage] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
 
-  // View Modal State
+  // View & HR Edit Modal State
   const [viewModalOpen, setViewModalOpen] = useState(false);
   const [selectedEmployee, setSelectedEmployee] = useState(null);
   const [detailLoading, setDetailLoading] = useState(false);
+  const [isEditingHR, setIsEditingHR] = useState(false);
+  const [isEditingPayrollHR, setIsEditingPayrollHR] = useState(false);
+
+  const [hrEditForm, setHrEditForm] = useState({
+    phone: '',
+    address: '',
+    department: '',
+    designation: ''
+  });
+
+  const [payrollForm, setPayrollForm] = useState({
+    basicSalary: 25000,
+    allowances: 12500,
+    deductions: 3200
+  });
 
   // Create Modal State
   const [createModalOpen, setCreateModalOpen] = useState(false);
@@ -66,16 +86,64 @@ export default function Employees() {
 
   const handleOpenViewModal = async (empId) => {
     setDetailLoading(true);
+    setIsEditingHR(false);
+    setIsEditingPayrollHR(false);
     setViewModalOpen(true);
     try {
       const res = await api.employees.getById(empId);
       if (res.success) {
-        setSelectedEmployee(res.data);
+        const emp = res.data;
+        setSelectedEmployee(emp);
+        setHrEditForm({
+          phone: emp.phone || '',
+          address: emp.address || '',
+          department: emp.department || '',
+          designation: emp.designation || ''
+        });
+
+        const pay = emp.payrolls?.[0];
+        setPayrollForm({
+          basicSalary: pay ? Number(pay.basicSalary) : 25000,
+          allowances: pay ? Number(pay.allowances) : 12500,
+          deductions: pay ? Number(pay.deductions) : 3200
+        });
       }
     } catch (err) {
       alert(`Failed to load employee details: ${err.message}`);
     } finally {
       setDetailLoading(false);
+    }
+  };
+
+  const handleSaveHREdit = async (e) => {
+    e.preventDefault();
+    if (!selectedEmployee) return;
+    try {
+      const res = await api.employees.updateByHR(selectedEmployee.id, hrEditForm);
+      if (res.success) {
+        setMessage('Employee details updated successfully by HR!');
+        setIsEditingHR(false);
+        await handleOpenViewModal(selectedEmployee.id);
+        await loadEmployees();
+      }
+    } catch (err) {
+      alert(`Failed to update: ${err.message}`);
+    }
+  };
+
+  const handleSavePayrollHR = async (e) => {
+    e.preventDefault();
+    if (!selectedEmployee) return;
+    try {
+      const res = await api.employees.updatePayrollByHR(selectedEmployee.id, payrollForm);
+      if (res.success) {
+        setMessage('Employee compensation structure updated!');
+        setIsEditingPayrollHR(false);
+        await handleOpenViewModal(selectedEmployee.id);
+        await loadEmployees();
+      }
+    } catch (err) {
+      alert(`Failed to update payroll: ${err.message}`);
     }
   };
 
@@ -249,74 +317,184 @@ export default function Employees() {
         </div>
       </div>
 
-      {/* HR View-Only Profile Modal */}
-      <Modal isOpen={viewModalOpen} onClose={() => setViewModalOpen(false)} title="Employee Inspection Profile">
+      {/* HR View & Edit Profile Modal */}
+      <Modal isOpen={viewModalOpen} onClose={() => setViewModalOpen(false)} title="Employee Inspection & HR Control">
         {detailLoading || !selectedEmployee ? (
           <div className="py-8 text-center text-xs text-gray-400">Loading full profile details...</div>
         ) : (
           <div className="space-y-5 text-xs max-h-[70vh] overflow-y-auto pr-1">
-            <div className="flex items-center space-x-4 border-b border-gray-100 pb-4">
-              <div className="w-12 h-12 rounded-full bg-indigo-600 text-white font-bold text-base flex items-center justify-center shrink-0">
-                {selectedEmployee.firstName.charAt(0)}
+            <div className="flex items-center justify-between border-b border-gray-100 pb-4">
+              <div className="flex items-center space-x-3">
+                <div className="w-12 h-12 rounded-full bg-indigo-600 text-white font-bold text-base flex items-center justify-center shrink-0">
+                  {selectedEmployee.firstName.charAt(0)}
+                </div>
+                <div>
+                  <h4 className="text-base font-bold text-gray-900">{selectedEmployee.firstName} {selectedEmployee.lastName}</h4>
+                  <p className="text-xs text-indigo-600 font-semibold">{selectedEmployee.designation} • {selectedEmployee.department}</p>
+                  <p className="text-[11px] text-gray-500 font-mono mt-0.5">ID: {selectedEmployee.employeeCode}</p>
+                </div>
               </div>
-              <div>
-                <h4 className="text-base font-bold text-gray-900">{selectedEmployee.firstName} {selectedEmployee.lastName}</h4>
-                <p className="text-xs text-indigo-600 font-semibold">{selectedEmployee.designation} • {selectedEmployee.department}</p>
-                <p className="text-[11px] text-gray-500 font-mono mt-0.5">ID: {selectedEmployee.employeeCode}</p>
-              </div>
+
+              <button
+                onClick={() => setIsEditingHR(!isEditingHR)}
+                className="px-2.5 py-1 rounded bg-indigo-50 text-indigo-700 hover:bg-indigo-100 font-semibold flex items-center space-x-1"
+              >
+                <Edit3 className="w-3.5 h-3.5" />
+                <span>{isEditingHR ? 'Cancel Edit' : 'Edit Details'}</span>
+              </button>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
-              <div className="p-3 rounded-lg bg-gray-50 border border-gray-200 space-y-1">
-                <span className="text-gray-500 text-[10px] flex items-center gap-1"><Mail className="w-3 h-3" /> Email</span>
-                <p className="font-semibold text-gray-900 truncate">{selectedEmployee.user?.email}</p>
+            {/* HR Edit Form */}
+            {isEditingHR ? (
+              <form onSubmit={handleSaveHREdit} className="space-y-3.5 p-3.5 rounded-lg bg-gray-50 border border-gray-200">
+                <div className="font-semibold text-gray-900 border-b border-gray-200 pb-2">HR Organizational Override:</div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="font-semibold text-gray-700 mb-1 block">Department</label>
+                    <input
+                      type="text"
+                      value={hrEditForm.department}
+                      onChange={(e) => setHrEditForm({ ...hrEditForm, department: e.target.value })}
+                      required
+                      className="w-full px-3 py-1.5 bg-white border border-gray-300 rounded text-gray-900"
+                    />
+                  </div>
+                  <div>
+                    <label className="font-semibold text-gray-700 mb-1 block">Designation</label>
+                    <input
+                      type="text"
+                      value={hrEditForm.designation}
+                      onChange={(e) => setHrEditForm({ ...hrEditForm, designation: e.target.value })}
+                      required
+                      className="w-full px-3 py-1.5 bg-white border border-gray-300 rounded text-gray-900"
+                    />
+                  </div>
+                  <div>
+                    <label className="font-semibold text-gray-700 mb-1 block">Phone</label>
+                    <input
+                      type="text"
+                      value={hrEditForm.phone}
+                      onChange={(e) => setHrEditForm({ ...hrEditForm, phone: e.target.value })}
+                      className="w-full px-3 py-1.5 bg-white border border-gray-300 rounded text-gray-900"
+                    />
+                  </div>
+                  <div>
+                    <label className="font-semibold text-gray-700 mb-1 block">Address</label>
+                    <input
+                      type="text"
+                      value={hrEditForm.address}
+                      onChange={(e) => setHrEditForm({ ...hrEditForm, address: e.target.value })}
+                      className="w-full px-3 py-1.5 bg-white border border-gray-300 rounded text-gray-900"
+                    />
+                  </div>
+                </div>
+                <div className="flex justify-end pt-1">
+                  <button type="submit" className="px-3.5 py-1.5 bg-indigo-600 text-white font-semibold rounded">
+                    Save Changes
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <div className="grid grid-cols-2 gap-3">
+                <div className="p-3 rounded-lg bg-gray-50 border border-gray-200 space-y-1">
+                  <span className="text-gray-500 text-[10px] flex items-center gap-1"><Mail className="w-3 h-3" /> Email</span>
+                  <p className="font-semibold text-gray-900 truncate">{selectedEmployee.user?.email}</p>
+                </div>
+                <div className="p-3 rounded-lg bg-gray-50 border border-gray-200 space-y-1">
+                  <span className="text-gray-500 text-[10px] flex items-center gap-1"><Calendar className="w-3 h-3" /> Joining Date</span>
+                  <p className="font-semibold text-gray-900">
+                    {selectedEmployee.joiningDate ? new Date(selectedEmployee.joiningDate).toISOString().split('T')[0] : 'N/A'}
+                  </p>
+                </div>
+                <div className="p-3 rounded-lg bg-gray-50 border border-gray-200 space-y-1">
+                  <span className="text-gray-500 text-[10px] flex items-center gap-1"><Shield className="w-3 h-3" /> Role</span>
+                  <p className="font-semibold text-indigo-600">{selectedEmployee.user?.role}</p>
+                </div>
+                <div className="p-3 rounded-lg bg-gray-50 border border-gray-200 space-y-1">
+                  <span className="text-gray-500 text-[10px] flex items-center gap-1"><Clock className="w-3 h-3" /> Attendance</span>
+                  <p className="font-semibold text-emerald-600">
+                    {selectedEmployee.attendanceSummary?.presentCount || 0} / {selectedEmployee.attendanceSummary?.totalRecords || 0} Present
+                  </p>
+                </div>
               </div>
-              <div className="p-3 rounded-lg bg-gray-50 border border-gray-200 space-y-1">
-                <span className="text-gray-500 text-[10px] flex items-center gap-1"><Calendar className="w-3 h-3" /> Joining Date</span>
-                <p className="font-semibold text-gray-900">
-                  {selectedEmployee.joiningDate ? new Date(selectedEmployee.joiningDate).toISOString().split('T')[0] : 'N/A'}
-                </p>
-              </div>
-              <div className="p-3 rounded-lg bg-gray-50 border border-gray-200 space-y-1">
-                <span className="text-gray-500 text-[10px] flex items-center gap-1"><Shield className="w-3 h-3" /> Role</span>
-                <p className="font-semibold text-indigo-600">{selectedEmployee.user?.role}</p>
-              </div>
-              <div className="p-3 rounded-lg bg-gray-50 border border-gray-200 space-y-1">
-                <span className="text-gray-500 text-[10px] flex items-center gap-1"><Clock className="w-3 h-3" /> Attendance</span>
-                <p className="font-semibold text-emerald-600">
-                  {selectedEmployee.attendanceSummary?.presentCount || 0} / {selectedEmployee.attendanceSummary?.totalRecords || 0} Present
-                </p>
-              </div>
-            </div>
+            )}
 
-            {/* Compensation Details */}
-            <div className="p-4 rounded-lg bg-indigo-50/50 border border-indigo-100 space-y-2">
-              <div className="flex items-center justify-between border-b border-indigo-100 pb-1.5">
-                <span className="font-bold text-gray-900 flex items-center gap-1.5"><DollarSign className="w-3.5 h-3.5 text-emerald-600" /> Compensation Structure</span>
-                <span className="text-[10px] font-bold text-indigo-700 bg-white px-2 py-0.5 rounded border border-indigo-200">HR Authorized</span>
+            {/* Compensation & HR Payroll Edit */}
+            <div className="p-4 rounded-lg bg-indigo-50/50 border border-indigo-100 space-y-3">
+              <div className="flex items-center justify-between border-b border-indigo-100 pb-2">
+                <span className="font-bold text-gray-900 flex items-center gap-1.5"><DollarSign className="w-3.5 h-3.5 text-emerald-600" /> Salary Structure (HR Authorized)</span>
+                <button
+                  onClick={() => setIsEditingPayrollHR(!isEditingPayrollHR)}
+                  className="text-[10px] font-bold text-indigo-700 bg-white px-2 py-0.5 rounded border border-indigo-200 hover:bg-indigo-50"
+                >
+                  {isEditingPayrollHR ? 'Cancel' : 'Modify Salary'}
+                </button>
               </div>
-              {selectedEmployee.payrolls && selectedEmployee.payrolls.length > 0 ? (
-                (() => {
-                  const pay = selectedEmployee.payrolls[0];
-                  const basic = Number(pay.basicSalary) || 25000;
-                  const hra = basic * 0.5;
-                  const allowances = Number(pay.allowances) || 12500;
-                  const deductions = Number(pay.deductions) || 3200;
-                  const net = Number(pay.netSalary) || (basic + hra + allowances - deductions);
-                  return (
-                    <div className="grid grid-cols-2 gap-2 text-gray-700 font-mono text-[11px]">
-                      <div>Basic Salary: <strong className="text-gray-900">₹{basic.toLocaleString()}</strong></div>
-                      <div>HRA (50%): <strong className="text-gray-900">₹{hra.toLocaleString()}</strong></div>
-                      <div>Allowances: <strong className="text-gray-900">₹{allowances.toLocaleString()}</strong></div>
-                      <div>Deductions (PF/Tax): <strong className="text-rose-600">₹{deductions.toLocaleString()}</strong></div>
-                      <div className="col-span-2 pt-1 border-t border-indigo-100 font-bold text-emerald-700">
-                        Net Monthly Compensation: ₹{net.toLocaleString()}
-                      </div>
+
+              {isEditingPayrollHR ? (
+                <form onSubmit={handleSavePayrollHR} className="space-y-3 font-mono">
+                  <div className="grid grid-cols-3 gap-2">
+                    <div>
+                      <label className="font-sans text-[10px] text-gray-500 mb-1 block">Basic Salary (₹)</label>
+                      <input
+                        type="number"
+                        value={payrollForm.basicSalary}
+                        onChange={(e) => setPayrollForm({ ...payrollForm, basicSalary: e.target.value })}
+                        required
+                        className="w-full px-2 py-1 bg-white border border-gray-300 rounded text-gray-900"
+                      />
                     </div>
-                  );
-                })()
+                    <div>
+                      <label className="font-sans text-[10px] text-gray-500 mb-1 block">Allowances (₹)</label>
+                      <input
+                        type="number"
+                        value={payrollForm.allowances}
+                        onChange={(e) => setPayrollForm({ ...payrollForm, allowances: e.target.value })}
+                        required
+                        className="w-full px-2 py-1 bg-white border border-gray-300 rounded text-gray-900"
+                      />
+                    </div>
+                    <div>
+                      <label className="font-sans text-[10px] text-gray-500 mb-1 block">Deductions (₹)</label>
+                      <input
+                        type="number"
+                        value={payrollForm.deductions}
+                        onChange={(e) => setPayrollForm({ ...payrollForm, deductions: e.target.value })}
+                        required
+                        className="w-full px-2 py-1 bg-white border border-gray-300 rounded text-gray-900"
+                      />
+                    </div>
+                  </div>
+                  <div className="flex justify-end pt-1 font-sans">
+                    <button type="submit" className="px-3 py-1 bg-emerald-600 text-white font-bold text-xs rounded">
+                      Save Salary Structure
+                    </button>
+                  </div>
+                </form>
               ) : (
-                <p className="text-gray-500 text-[11px]">Standard base wage active (Basic 50%, HRA 50%, PF 12%).</p>
+                selectedEmployee.payrolls && selectedEmployee.payrolls.length > 0 ? (
+                  (() => {
+                    const pay = selectedEmployee.payrolls[0];
+                    const basic = Number(pay.basicSalary) || 25000;
+                    const hra = basic * 0.5;
+                    const allowances = Number(pay.allowances) || 12500;
+                    const deductions = Number(pay.deductions) || 3200;
+                    const net = Number(pay.netSalary) || (basic + hra + allowances - deductions);
+                    return (
+                      <div className="grid grid-cols-2 gap-2 text-gray-700 font-mono text-[11px]">
+                        <div>Basic Salary: <strong className="text-gray-900">₹{basic.toLocaleString()}</strong></div>
+                        <div>HRA (50%): <strong className="text-gray-900">₹{hra.toLocaleString()}</strong></div>
+                        <div>Allowances: <strong className="text-gray-900">₹{allowances.toLocaleString()}</strong></div>
+                        <div>Deductions (PF/Tax): <strong className="text-rose-600">₹{deductions.toLocaleString()}</strong></div>
+                        <div className="col-span-2 pt-1 border-t border-indigo-100 font-bold text-emerald-700">
+                          Net Monthly Compensation: ₹{net.toLocaleString()}
+                        </div>
+                      </div>
+                    );
+                  })()
+                ) : (
+                  <p className="text-gray-500 text-[11px]">Standard base wage active (Basic 50%, HRA 50%, PF 12%).</p>
+                )
               )}
             </div>
 

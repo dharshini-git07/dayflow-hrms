@@ -27,6 +27,9 @@ const getSelfProfile = async (userId) => {
       leaveRequests: {
         orderBy: { createdAt: 'desc' },
         take: 5
+      },
+      documents: {
+        orderBy: { createdAt: 'desc' }
       }
     }
   });
@@ -38,6 +41,46 @@ const getSelfProfile = async (userId) => {
   }
 
   return employee;
+};
+
+/**
+ * Update authenticated employee's own profile (Employee edit: ONLY phone & address allowed)
+ * @param {string} userId
+ * @param {object} data - { phone, address }
+ */
+const updateSelfProfile = async (userId, data) => {
+  const employee = await prisma.employee.findUnique({ where: { userId } });
+  if (!employee) {
+    const error = new Error('Employee profile not found');
+    error.statusCode = 404;
+    throw error;
+  }
+
+  const { phone, address } = data || {};
+
+  const updated = await prisma.employee.update({
+    where: { id: employee.id },
+    data: {
+      ...(phone !== undefined ? { phone: phone ? phone.trim() : null } : {}),
+      ...(address !== undefined ? { address: address ? address.trim() : null } : {})
+    },
+    include: {
+      user: {
+        select: {
+          id: true,
+          email: true,
+          role: true,
+          isActive: true
+        }
+      },
+      payrolls: {
+        orderBy: [{ year: 'desc' }, { month: 'desc' }],
+        take: 1
+      }
+    }
+  });
+
+  return updated;
 };
 
 /**
@@ -94,6 +137,9 @@ const getEmployeeById = async (employeeId) => {
       payrolls: {
         orderBy: [{ year: 'desc' }, { month: 'desc' }],
         take: 1
+      },
+      documents: {
+        orderBy: { createdAt: 'desc' }
       }
     }
   });
@@ -123,6 +169,93 @@ const getEmployeeById = async (employeeId) => {
 };
 
 /**
+ * Update employee profile details by HR (HR-only)
+ * @param {string} employeeId
+ * @param {object} data - { phone, address, department, designation }
+ */
+const updateEmployeeByHR = async (employeeId, data) => {
+  const employee = await prisma.employee.findUnique({ where: { id: employeeId } });
+  if (!employee) {
+    const error = new Error('Employee not found');
+    error.statusCode = 404;
+    throw error;
+  }
+
+  const { phone, address, department, designation } = data || {};
+
+  const updated = await prisma.employee.update({
+    where: { id: employeeId },
+    data: {
+      ...(phone !== undefined ? { phone: phone ? phone.trim() : null } : {}),
+      ...(address !== undefined ? { address: address ? address.trim() : null } : {}),
+      ...(department ? { department: department.trim() } : {}),
+      ...(designation ? { designation: designation.trim() } : {})
+    },
+    include: {
+      user: {
+        select: { id: true, email: true, role: true }
+      },
+      payrolls: {
+        orderBy: [{ year: 'desc' }, { month: 'desc' }],
+        take: 1
+      }
+    }
+  });
+
+  return updated;
+};
+
+/**
+ * Update/Create Payroll Structure for Employee (HR-only)
+ * @param {string} employeeId
+ * @param {object} data - { basicSalary, allowances, deductions }
+ */
+const updateEmployeePayrollByHR = async (employeeId, data) => {
+  const employee = await prisma.employee.findUnique({ where: { id: employeeId } });
+  if (!employee) {
+    const error = new Error('Employee not found');
+    error.statusCode = 404;
+    throw error;
+  }
+
+  const basic = Math.max(0, parseFloat(data.basicSalary) || 25000);
+  const allowances = Math.max(0, parseFloat(data.allowances) || 12500);
+  const deductions = Math.max(0, parseFloat(data.deductions) || 3200);
+  const net = basic + allowances - deductions;
+
+  const currentMonth = new Date().getMonth() + 1;
+  const currentYear = new Date().getFullYear();
+
+  const payroll = await prisma.payroll.upsert({
+    where: {
+      employeeId_month_year: {
+        employeeId,
+        month: currentMonth,
+        year: currentYear
+      }
+    },
+    update: {
+      basicSalary: basic,
+      allowances: allowances,
+      deductions: deductions,
+      netSalary: net
+    },
+    create: {
+      employeeId,
+      month: currentMonth,
+      year: currentYear,
+      basicSalary: basic,
+      allowances: allowances,
+      deductions: deductions,
+      netSalary: net,
+      status: 'PROCESSED'
+    }
+  });
+
+  return payroll;
+};
+
+/**
  * Create a new employee account by HR
  * @param {object} data - { email, firstName, lastName, department, designation, employeeCode, password }
  * @param {string} ipAddress
@@ -143,11 +276,7 @@ const createEmployeeByHR = async (data, ipAddress = null) => {
   }
 
   const normalizedEmail = email.trim().toLowerCase();
-
-  // Auto-generate employeeCode if not supplied
   const code = data.employeeCode?.trim() || `EMP-${Math.floor(1000 + Math.random() * 9000)}`;
-
-  // Auto-generate initial password if not supplied
   const rawPassword = data.password?.trim() || `Dayflow@${Math.floor(1000 + Math.random() * 9000)}`;
 
   if (rawPassword.length < 6) {
@@ -156,7 +285,6 @@ const createEmployeeByHR = async (data, ipAddress = null) => {
     throw error;
   }
 
-  // Duplicate checks
   const existingUser = await prisma.user.findUnique({ where: { email: normalizedEmail } });
   if (existingUser) {
     const error = new Error('An account with this email already exists');
@@ -194,10 +322,9 @@ const createEmployeeByHR = async (data, ipAddress = null) => {
       }
     });
 
-    // Default Payroll Record
     const basic = 25000;
     const allowances = 12500;
-    const deductions = 3200; // PF + PT
+    const deductions = 3200;
     const net = basic + allowances - deductions;
 
     await tx.payroll.create({
@@ -237,7 +364,10 @@ const createEmployeeByHR = async (data, ipAddress = null) => {
 
 module.exports = {
   getSelfProfile,
+  updateSelfProfile,
   getAllEmployees,
   getEmployeeById,
+  updateEmployeeByHR,
+  updateEmployeePayrollByHR,
   createEmployeeByHR
 };
